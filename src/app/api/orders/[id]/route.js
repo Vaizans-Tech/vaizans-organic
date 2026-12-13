@@ -1,15 +1,23 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Order from "@/models/Order";
+import prisma, { parseId, serializeOrder } from "@/lib/prisma";
+
+const VALID_STATUSES = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+const notFound = () =>
+  NextResponse.json({ error: "Order not found" }, { status: 404 });
 
 // PATCH - Update order status
 export async function PATCH(request, { params }) {
   try {
-    await connectDB();
-
-    const { id } = await params;
-    const body = await request.json();
-    const { status } = body;
+    const id = parseId((await params).id);
+    const { status } = await request.json();
 
     if (!status) {
       return NextResponse.json(
@@ -18,39 +26,26 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const validStatuses = [
-      "pending",
-      "confirmed",
-      "processing",
-      "shipped",
-      "delivered",
-      "cancelled",
-    ];
-
-    if (!validStatuses.includes(status)) {
+    if (!VALID_STATUSES.includes(status)) {
       return NextResponse.json(
         { error: "Invalid status" },
         { status: 400 }
       );
     }
 
-    // Update the order status
-    const order = await Order.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true, runValidators: true }
-    );
-
-    if (!order) {
-      return NextResponse.json(
-        { error: "Order not found" },
-        { status: 404 }
-      );
+    if (!id || !(await prisma.order.findUnique({ where: { id } }))) {
+      return notFound();
     }
+
+    const order = await prisma.order.update({
+      where: { id },
+      data: { status },
+      include: { items: true },
+    });
 
     return NextResponse.json({
       success: true,
-      order: order,
+      order: serializeOrder(order),
       message: "Order status updated successfully",
     });
   } catch (error) {
@@ -65,21 +60,17 @@ export async function PATCH(request, { params }) {
 // GET - Get single order
 export async function GET(request, { params }) {
   try {
-    await connectDB();
-
-    const { id } = await params;
-    const order = await Order.findById(id);
+    const id = parseId((await params).id);
+    const order =
+      id && (await prisma.order.findUnique({ where: { id }, include: { items: true } }));
 
     if (!order) {
-      return NextResponse.json(
-        { error: "Order not found" },
-        { status: 404 }
-      );
+      return notFound();
     }
 
     return NextResponse.json({
       success: true,
-      order: order,
+      order: serializeOrder(order),
     });
   } catch (error) {
     console.error("Error fetching order:", error);
@@ -90,22 +81,19 @@ export async function GET(request, { params }) {
   }
 }
 
-
-// DELETE - Delete order
+// DELETE - Delete order (its items are removed by the cascade)
 export async function DELETE(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
-    await Order.findByIdAndDelete(id);
+    const id = parseId((await params).id);
+    if (id) {
+      await prisma.order.deleteMany({ where: { id } });
+    }
     return NextResponse.json({ success: true, message: "Order deleted successfully" });
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error deleting order:", error);
     return NextResponse.json(
       { error: "Failed to delete order", details: error.message },
       { status: 500 }
     );
   }
-
 }
-

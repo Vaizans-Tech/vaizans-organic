@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Order from "@/models/Order";
+import prisma, { serializeOrder } from "@/lib/prisma";
 
 // Generate unique order number
 function generateOrderNumber() {
@@ -12,8 +11,6 @@ function generateOrderNumber() {
 // POST - Create new order
 export async function POST(request) {
   try {
-    await connectDB();
-
     const body = await request.json();
     const {
       customerInfo,
@@ -22,8 +19,6 @@ export async function POST(request) {
       totalItems,
       paymentMethod = "cash_on_delivery",
     } = body;
-
-
 
     // Validate required fields
     if (!customerInfo) {
@@ -90,10 +85,10 @@ export async function POST(request) {
       }
     }
 
-    // Create order
-    const order = await Order.create({
-      orderNumber: generateOrderNumber(),
-      customerInfo: {
+    // Create order with its items in one transaction
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: generateOrderNumber(),
         fullName: customerInfo.fullName,
         phone: customerInfo.phone,
         email: customerInfo.email || "",
@@ -102,28 +97,29 @@ export async function POST(request) {
         district: customerInfo.district,
         postalCode: customerInfo.postalCode || "",
         deliveryInstructions: customerInfo.deliveryInstructions || "",
+        totalAmount: Number(totalAmount),
+        totalItems: Number(totalItems),
+        paymentMethod,
+        status: "pending",
+        items: {
+          create: items.map((item) => ({
+            productId: Number.parseInt(item.productId, 10) || 0,
+            name: item.name,
+            quantity: Number(item.quantity),
+            price: Number(item.price),
+            total: Number(item.total) || Number(item.price) * Number(item.quantity),
+            image: item.image || "",
+            variant: item.variant || "1 কেজি",
+          })),
+        },
       },
-      items: items.map(item => ({
-        productId: item.productId || 0,
-        name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-        total: item.total || (item.price * item.quantity),
-        image: item.image || "",
-        variant: item.variant || "1 কেজি",
-      })),
-      totalAmount,
-      totalItems,
-      paymentMethod,
-      status: "pending",
+      include: { items: true },
     });
-
-
 
     return NextResponse.json(
       {
         success: true,
-        order: order,
+        order: serializeOrder(order),
         message: "Order placed successfully",
       },
       { status: 201 }
@@ -140,37 +136,31 @@ export async function POST(request) {
 // GET - Fetch all orders (for dashboard)
 export async function GET(request) {
   try {
-    await connectDB();
-
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const limit = parseInt(searchParams.get("limit")) || 50;
     const page = parseInt(searchParams.get("page")) || 1;
 
-    const query = {};
+    const where = {};
     if (status) {
       // Ensure status is lowercase to match enum values
-      query.status = status.toLowerCase();
+      where.status = status.toLowerCase();
     }
 
-    const orders = await Order.find(query)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .skip((page - 1) * limit);
-
-    const total = await Order.countDocuments(query);
-    
-    // Log the actual statuses of returned orders for debugging
-    if (status) {
-  
-      if (orders.length > 0) {
-        const statuses = orders.map(o => o.status);
-      }
-    }
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        skip: (page - 1) * limit,
+      }),
+      prisma.order.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      orders,
+      orders: orders.map(serializeOrder),
       total,
       page,
       totalPages: Math.ceil(total / limit),
@@ -183,4 +173,3 @@ export async function GET(request) {
     );
   }
 }
-

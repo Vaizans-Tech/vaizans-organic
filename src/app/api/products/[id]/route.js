@@ -1,62 +1,44 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
+import prisma, { parseId, pick, serializeProduct } from "@/lib/prisma";
+
+const UPDATABLE_FIELDS = [
+  "name",
+  "category",
+  "image",
+  "images",
+  "description",
+  "detailedDescription",
+  "benefits",
+  "ingredients",
+  "origin",
+  "storage",
+  "shelfLife",
+  "mainPrice",
+  "discountPrice",
+  "weightOptions",
+  "rating",
+  "reviews",
+  "status",
+  "inStock",
+  "featured",
+  "preOrder",
+  "comingSoon",
+];
+
+const notFound = (extra = {}) =>
+  NextResponse.json({ ...extra, error: "Product not found" }, { status: 404 });
 
 // GET - Fetch single product with all details
 export async function GET(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
-
-    // Find product by ID
-    const product = await Product.findById(id);
+    const id = parseId((await params).id);
+    const product = id && (await prisma.product.findUnique({ where: { id } }));
 
     if (!product) {
-      return NextResponse.json(
-        { success: false, error: "Product not found" },
-        { status: 404 }
-      );
+      return notFound({ success: false });
     }
 
-    // Ensure images is always an array
-    const imagesArray = product.images && Array.isArray(product.images) && product.images.length > 0
-      ? product.images
-      : product.image
-      ? [product.image]
-      : [];
-
-    // Return product with all details
-    return NextResponse.json({
-      success: true,
-      product: {
-        _id: product._id,
-        id: product._id, // Also include as 'id' for compatibility
-        name: product.name,
-        category: product.category,
-        image: product.image,
-        images: imagesArray, // Always return as array
-        description: product.description,
-        detailedDescription: product.detailedDescription,
-        benefits: product.benefits || [],
-        ingredients: product.ingredients,
-        origin: product.origin,
-        storage: product.storage,
-        shelfLife: product.shelfLife,
-        mainPrice: product.mainPrice,
-        discountPrice: product.discountPrice,
-        priceRange: product.priceRange, // For backward compatibility
-        weightOptions: product.weightOptions || [],
-        rating: product.rating || 0,
-        reviews: product.reviews || 0,
-        status: product.status,
-        inStock: product.inStock,
-        featured: product.featured,
-        preOrder: product.preOrder,
-        comingSoon: product.comingSoon,
-        createdAt: product.createdAt,
-        updatedAt: product.updatedAt,
-      },
-    });
+    return NextResponse.json({ success: true, product: serializeProduct(product) });
   } catch (error) {
     console.error("Error fetching product:", error);
     return NextResponse.json(
@@ -69,31 +51,23 @@ export async function GET(request, { params }) {
 // PATCH - Update product
 export async function PATCH(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
+    const id = parseId((await params).id);
     const body = await request.json();
     const { image, images } = body;
 
-    // Check if product exists
-    const existingProduct = await Product.findById(id);
+    const existingProduct = id && (await prisma.product.findUnique({ where: { id } }));
     if (!existingProduct) {
-      return NextResponse.json(
-        { error: "Product not found" },
-        { status: 404 }
-      );
+      return notFound();
     }
 
-    // Prepare update data
-    const updateData = { ...body };
+    const updateData = pick(body, UPDATABLE_FIELDS);
 
-    // Handle images array - ensure image field is set correctly
-    if (images !== undefined && Array.isArray(images)) {
+    // Keep the main image and the images array consistent
+    if (Array.isArray(images)) {
       if (images.length > 0) {
-        // Set main image to first image in array if not explicitly provided
         updateData.image = image || images[0];
         updateData.images = images;
       } else {
-        // Empty images array - validate that we have at least main image
         if (!image && !existingProduct.image) {
           return NextResponse.json(
             { error: "At least one product image is required" },
@@ -104,36 +78,24 @@ export async function PATCH(request, { params }) {
         updateData.image = image || existingProduct.image;
       }
     } else if (image) {
-      // If only image is provided, ensure it's in images array
       updateData.images = [image];
     }
 
-    // Ensure images is always an array in updateData
-    if (updateData.images && !Array.isArray(updateData.images)) {
+    if (updateData.images !== undefined && !Array.isArray(updateData.images)) {
       updateData.images = [updateData.images];
     }
 
-    // Update the product
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { $set: updateData },
-      { new: true, runValidators: true }
-    );
+    // Coerce numeric fields coming from form inputs
+    if (updateData.mainPrice !== undefined) updateData.mainPrice = Number(updateData.mainPrice);
+    if (updateData.discountPrice !== undefined) {
+      updateData.discountPrice = updateData.discountPrice ? Number(updateData.discountPrice) : null;
+    }
+    if (updateData.rating !== undefined) updateData.rating = Number(updateData.rating) || 0;
+    if (updateData.reviews !== undefined) updateData.reviews = Number(updateData.reviews) || 0;
 
-    // Ensure images array is always present in response
-    const imagesArray = product.images && Array.isArray(product.images) && product.images.length > 0
-      ? product.images
-      : product.image
-      ? [product.image]
-      : [];
+    const product = await prisma.product.update({ where: { id }, data: updateData });
 
-    return NextResponse.json({ 
-      success: true, 
-      product: {
-        ...product.toObject(),
-        images: imagesArray,
-      }
-    });
+    return NextResponse.json({ success: true, product: serializeProduct(product) });
   } catch (error) {
     console.error("Error updating product:", error);
     return NextResponse.json(
@@ -146,16 +108,13 @@ export async function PATCH(request, { params }) {
 // DELETE - Delete product
 export async function DELETE(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
+    const id = parseId((await params).id);
+    const { count } = id
+      ? await prisma.product.deleteMany({ where: { id } })
+      : { count: 0 };
 
-    const product = await Product.findByIdAndDelete(id);
-
-    if (!product) {
-      return NextResponse.json(
-        { error: "Product not found" },
-        { status: 404 }
-      );
+    if (count === 0) {
+      return notFound();
     }
 
     return NextResponse.json({
@@ -170,4 +129,3 @@ export async function DELETE(request, { params }) {
     );
   }
 }
-

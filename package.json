@@ -6,12 +6,16 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "db:seed": "node --env-file=.env prisma/seed.mjs"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "framer-motion": "^12.23.12",
     "lucide-react": "^0.542.0",
-    "mongoose": "^9.0.0",
     "next": "^16.0.7",
     "nodemailer": "^7.0.11",
     "qrcode-terminal": "^0.12.0",
@@ -27,6 +31,7 @@
     "@tailwindcss/postcss": "^4",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
+    "prisma": "^6.19.3",
     "tailwindcss": "^4"
   }
 }

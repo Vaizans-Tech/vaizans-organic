@@ -6,6 +6,21 @@ import { useEffect, useState } from "react";
 
 const slides = [
   {
+    id: 5,
+    image: "/bannersilder/gur-jhola.png",
+    alt: "খেজুরের ঝোলা গুড়",
+  },
+  {
+    id: 6,
+    image: "/bannersilder/gur-patali.png",
+    alt: "খেজুরের পাটালি গুড়",
+  },
+  {
+    id: 7,
+    image: "/bannersilder/gur-danadar.png",
+    alt: "খেজুরের দানাদার গুড়",
+  },
+  {
     id: 1,
     image: "/bannersilder/ghee.png",
     alt: "অর্গানিক ঘি",
@@ -55,7 +70,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="bg-white min-h-[70vh] pb-8 flex items-center pt-15 md:pt-32 mx-auto"
+      className="bg-white min-h-[70vh] pb-8 flex items-center pt-4 md:pt-6 mx-auto"
     >
       <div className="container mx-auto flex flex-col-reverse md:flex-row items-center">
         {/* Left Content */}
@@ -84,7 +99,7 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.3 }}
             className="text-green-800 text-lg md:text-xl mb-6 text-start"
           >
-            আমরা সরাসরি কৃষক ও নদী থেকে স্বাস্থ্যকর খাবার পৌঁছে দিই। বিশ্বাস,
+            আমরা সরাসরি কৃষক ও গাছিদের কাছ থেকে স্বাস্থ্যকর খাবার পৌঁছে দিই। বিশ্বাস,
             স্বাদ ও স্বাস্থ্য একসাথে আপনার ঘরে।
           </motion.p>
 
@@ -95,11 +110,10 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.5 }}
             className="text-green-700 mb-6 space-y-2 text-start"
           >
+            <p>✅ চুয়াডাঙ্গার ঐতিহ্যবাহী খাঁটি খেজুরের গুড়</p>
             <p>✅ ১০০% খাঁটি ঘি, সম্পূর্ণ ভেজালমুক্ত</p>
             <p>✅ ১০০% খাঁটি মধু</p>
             <p>✅ ঘানি ভাঙা খাঁটি সরিষার তেল।</p>
-            <p>✅ নদীর তাজা ইলিশ প্রি-অর্ডার সুবিধা</p>
-            <p>✅ ফ্রি হোম ডেলিভারি সুবিধা</p>
           </motion.div>
 
           <motion.div

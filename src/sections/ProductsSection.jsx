@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-
 import ProductCard from "@/components/ProductCard";
 import Loader from "@/components/Loader";
+import { useSearch } from "@/context/SearchContext";
+import { normalize, searchProducts } from "@/lib/productSearch";
 
 export default function ProductsSection() {
   const [selectedCategory, setSelectedCategory] = useState("সকল");
+  const { searchQuery, setSearchQuery } = useSearch();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
@@ -52,11 +54,19 @@ export default function ProductsSection() {
     ...new Set(products.map((p) => p.category).filter(Boolean)),
   ];
 
-  // ✅ Filter products
-  const filteredProducts =
+  // ✅ Filter products by category and search text
+  const query = normalize(searchQuery);
+  const filteredProducts = searchProducts(
     selectedCategory === "সকল"
       ? products
-      : products.filter((p) => p.category === selectedCategory);
+      : products.filter((p) => p.category === selectedCategory),
+    searchQuery
+  );
+
+  const resetFilters = () => {
+    setSelectedCategory("সকল");
+    setSearchQuery("");
+  };
 
   return (
     <section id="products" className="py-12 bg-green-50 ">
@@ -150,18 +160,18 @@ export default function ProductsSection() {
                   </svg>
 
                   {/* Heading */}
-                  <h3 className="text-xl md:text-2xl font-semibold text-gray-800 mb-2">
-                    😥 দুঃখিত, খুব শীঘ্রই আসছে...😍
+                  <h3 className="text-xl md:text-2xl font-semibold text-gray-800 mb-2 text-center px-4">
+                    {query
+                      ? `😥 "${searchQuery.trim()}" নামে কোনো পণ্য পাওয়া যায়নি`
+                      : "😥 দুঃখিত, খুব শীঘ্রই আসছে...😍"}
                   </h3>
 
                   {/* Optional Button */}
                   <button
-                    onClick={() => {
-                      setSelectedCategory("সকল");
-                    }}
+                    onClick={resetFilters}
                     className="px-6 py-2 bg-green-800 text-white rounded-full font-medium hover:bg-green-700 transition"
                   >
-                    অন্যান্য ক্যাটাগরি দেখুন
+                    {query ? "সব পণ্য দেখুন" : "অন্যান্য ক্যাটাগরি দেখুন"}
                   </button>
                 </div>
               )}

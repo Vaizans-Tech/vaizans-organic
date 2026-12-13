@@ -1,49 +1,46 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
+import prisma, { serializeProduct } from "@/lib/prisma";
 
 // GET - Fetch all products
 export async function GET(request) {
   try {
-    await connectDB();
-
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const status = searchParams.get("status");
     const featured = searchParams.get("featured");
     const search = searchParams.get("search");
 
-    let query = {};
+    const where = {};
 
     if (category) {
-      query.category = category;
+      where.category = category;
     }
 
     if (status) {
-      query.status = status;
+      where.status = status;
     }
 
     if (featured === "true") {
-      query.featured = true;
+      where.featured = true;
     }
 
     if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-        { category: { $regex: search, $options: "i" } },
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
+        { category: { contains: search, mode: "insensitive" } },
       ];
     }
 
-    const products = await Product.find(query).sort({ createdAt: -1 });
+    const products = await prisma.product.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+    });
 
-    // Ensure images array is always present in response
-    const productsWithImages = products.map(product => ({
-      ...product.toObject(),
-      images: product.images && Array.isArray(product.images) ? product.images : (product.image ? [product.image] : []),
-    }));
-
-    return NextResponse.json({ success: true, products: productsWithImages });
+    return NextResponse.json({
+      success: true,
+      products: products.map(serializeProduct),
+    });
   } catch (error) {
     console.error("Error fetching products:", error);
     return NextResponse.json(
@@ -56,8 +53,6 @@ export async function GET(request) {
 // POST - Create new product
 export async function POST(request) {
   try {
-    await connectDB();
-
     const body = await request.json();
     const {
       name,
@@ -73,6 +68,7 @@ export async function POST(request) {
       shelfLife,
       mainPrice,
       discountPrice,
+      weightOptions,
       rating,
       reviews,
       status,
@@ -92,7 +88,7 @@ export async function POST(request) {
 
     // If no main image provided, use first image from images array
     const mainImage = image || (images && images.length > 0 ? images[0] : null);
-    
+
     if (!mainImage) {
       return NextResponse.json(
         { error: "At least one product image is required" },
@@ -114,33 +110,34 @@ export async function POST(request) {
       );
     }
 
-    const product = new Product({
-      name,
-      category,
-      image: mainImage,
-      images: images && Array.isArray(images) ? images : (mainImage ? [mainImage] : []),
-      description,
-      detailedDescription: detailedDescription || "",
-      benefits: benefits || [],
-      ingredients: ingredients || "",
-      origin: origin || "",
-      storage: storage || "",
-      shelfLife: shelfLife || "",
-      mainPrice: mainPrice,
-      discountPrice: discountPrice || null,
-      rating: rating || 0,
-      reviews: reviews || 0,
-      status: status || "available",
-      inStock: inStock !== undefined ? inStock : true,
-      featured: featured || false,
-      preOrder: preOrder || false,
-      comingSoon: comingSoon || "",
+    const product = await prisma.product.create({
+      data: {
+        name,
+        category,
+        image: mainImage,
+        images: Array.isArray(images) ? images : [mainImage],
+        description,
+        detailedDescription: detailedDescription || "",
+        benefits: Array.isArray(benefits) ? benefits : [],
+        ingredients: ingredients || "",
+        origin: origin || "",
+        storage: storage || "",
+        shelfLife: shelfLife || "",
+        mainPrice: Number(mainPrice),
+        discountPrice: discountPrice ? Number(discountPrice) : null,
+        weightOptions: Array.isArray(weightOptions) ? weightOptions : [],
+        rating: Number(rating) || 0,
+        reviews: Number(reviews) || 0,
+        status: status || "available",
+        inStock: inStock !== undefined ? Boolean(inStock) : true,
+        featured: Boolean(featured),
+        preOrder: Boolean(preOrder),
+        comingSoon: comingSoon || "",
+      },
     });
 
-    await product.save();
-
     return NextResponse.json(
-      { success: true, product },
+      { success: true, product: serializeProduct(product) },
       { status: 201 }
     );
   } catch (error) {
@@ -151,4 +148,3 @@ export async function POST(request) {
     );
   }
 }
-

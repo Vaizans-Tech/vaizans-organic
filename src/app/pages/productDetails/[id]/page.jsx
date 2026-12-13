@@ -622,7 +622,7 @@ const ProductDetails = () => {
               <div className="text-center">
                 <Truck className="mx-auto text-green-600 mb-2" size={24} />
                 <p className="text-xs text-gray-600 font-medium">
-                  ফ্রি ডেলিভারি
+                  সারা দেশে ডেলিভারি
                 </p>
               </div>
               <div className="text-center">

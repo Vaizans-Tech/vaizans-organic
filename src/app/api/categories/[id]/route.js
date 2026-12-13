@@ -1,23 +1,22 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Category from "@/models/Category";
+import prisma, { parseId, pick, serializeCategory } from "@/lib/prisma";
+
+const UPDATABLE_FIELDS = ["name", "description", "icon", "isActive", "order"];
+
+const notFound = () =>
+  NextResponse.json({ error: "Category not found" }, { status: 404 });
 
 // GET - Fetch single category
 export async function GET(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
-
-    const category = await Category.findById(id);
+    const id = parseId((await params).id);
+    const category = id && (await prisma.category.findUnique({ where: { id } }));
 
     if (!category) {
-      return NextResponse.json(
-        { error: "Category not found" },
-        { status: 404 }
-      );
+      return notFound();
     }
 
-    return NextResponse.json({ success: true, category });
+    return NextResponse.json({ success: true, category: serializeCategory(category) });
   } catch (error) {
     console.error("Error fetching category:", error);
     return NextResponse.json(
@@ -30,15 +29,19 @@ export async function GET(request, { params }) {
 // PATCH - Update category
 export async function PATCH(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
+    const id = parseId((await params).id);
+    if (!id || !(await prisma.category.findUnique({ where: { id } }))) {
+      return notFound();
+    }
+
     const body = await request.json();
+    const data = pick(body, UPDATABLE_FIELDS);
+    if (data.order !== undefined) data.order = Number(data.order) || 0;
 
     // If name is being updated, check for duplicates
-    if (body.name) {
-      const existingCategory = await Category.findOne({
-        name: body.name,
-        _id: { $ne: id },
+    if (data.name) {
+      const existingCategory = await prisma.category.findFirst({
+        where: { name: data.name, NOT: { id } },
       });
       if (existingCategory) {
         return NextResponse.json(
@@ -48,20 +51,9 @@ export async function PATCH(request, { params }) {
       }
     }
 
-    const category = await Category.findByIdAndUpdate(
-      id,
-      { $set: body },
-      { new: true, runValidators: true }
-    );
+    const category = await prisma.category.update({ where: { id }, data });
 
-    if (!category) {
-      return NextResponse.json(
-        { error: "Category not found" },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({ success: true, category });
+    return NextResponse.json({ success: true, category: serializeCategory(category) });
   } catch (error) {
     console.error("Error updating category:", error);
     return NextResponse.json(
@@ -74,16 +66,13 @@ export async function PATCH(request, { params }) {
 // DELETE - Delete category
 export async function DELETE(request, { params }) {
   try {
-    await connectDB();
-    const { id } = await params;
+    const id = parseId((await params).id);
+    const { count } = id
+      ? await prisma.category.deleteMany({ where: { id } })
+      : { count: 0 };
 
-    const category = await Category.findByIdAndDelete(id);
-
-    if (!category) {
-      return NextResponse.json(
-        { error: "Category not found" },
-        { status: 404 }
-      );
+    if (count === 0) {
+      return notFound();
     }
 
     return NextResponse.json({
@@ -98,4 +87,3 @@ export async function DELETE(request, { params }) {
     );
   }
 }
-

@@ -55,7 +55,7 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <div className="flex justify-center mb-4">
               <img
-                src="/VaizanasOrganic.png"
+                src="/logo.png"
                 alt="Vaizans Organic"
                 className="h-16 sm:h-20 w-auto"
               />

@@ -74,11 +74,11 @@ export default function HomeSearch() {
   };
 
   return (
-    <div className="bg-white pt-[72px] md:pt-[120px] pb-2 relative z-40">
+    <div className="bg-cream pt-[112px] md:pt-[136px] pb-2 relative z-40">
       <form role="search" onSubmit={handleSubmit} className="container mx-auto px-4 md:px-6">
         <div ref={boxRef} className="relative w-full max-w-5xl mx-auto">
           <Search
-            className="absolute left-5 top-[26px] md:top-[30px] -translate-y-1/2 text-green-700 pointer-events-none"
+            className="absolute left-5 top-[26px] md:top-[30px] -translate-y-1/2 text-forest pointer-events-none"
             size={22}
             aria-hidden="true"
           />
@@ -97,7 +97,7 @@ export default function HomeSearch() {
             aria-expanded={showDropdown}
             aria-controls="search-suggestions"
             autoComplete="off"
-            className="w-full pl-14 pr-14 py-3 md:py-4 rounded-full border-2 border-green-300 bg-white text-green-900 text-base md:text-lg placeholder:text-gray-400 shadow-sm focus:outline-none focus:border-green-600 focus:ring-2 focus:ring-green-200 [&::-webkit-search-cancel-button]:hidden"
+            className="w-full pl-14 pr-14 py-3 md:py-4 rounded-full border-2 border-[#DDD5C4] bg-white text-ink text-base md:text-lg placeholder:text-gray-400 shadow-sm focus:outline-none focus:border-forest focus:ring-2 focus:ring-leaf [&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery && (
             <button

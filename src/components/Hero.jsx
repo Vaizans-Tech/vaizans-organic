@@ -1,222 +1,161 @@
 "use client";
 
-import { motion } from "framer-motion";
-import CTAButton from "./CTAButton";
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { FaWhatsapp } from "react-icons/fa";
+import { whatsappLink } from "@/lib/siteConfig";
+import { getDefaultVariant } from "@/lib/variants";
 
-const slides = [
-  {
-    id: 5,
-    image: "/bannersilder/gur-jhola.png",
-    alt: "খেজুরের ঝোলা গুড়",
-  },
-  {
-    id: 6,
-    image: "/bannersilder/gur-patali.png",
-    alt: "খেজুরের পাটালি গুড়",
-  },
-  {
-    id: 7,
-    image: "/bannersilder/gur-danadar.png",
-    alt: "খেজুরের দানাদার গুড়",
-  },
-  {
-    id: 1,
-    image: "/bannersilder/ghee.png",
-    alt: "অর্গানিক ঘি",
-  },
-  {
-    id: 2,
-    image: "/bannersilder/honey.png",
-    alt: "খাঁটি মধু",
-  },
-  {
-    id: 3,
-    image: "/bannersilder/ilish.jpg",
-    alt: "Elish",
-  },
-  {
-    id: 4,
-    image: "/bannersilder/tel.png",
-    alt: "সরিষার তেল",
-  },
+// Products shown in the hero picker, in this order.
+// The first one is the main offer (patali gur).
+const showcase = [
+  { id: 11, name: "খেজুরের পাটালি গুড়", image: "/productsImages/gur-patali.webp" },
+  { id: 10, name: "খেজুরের ঝোলা গুড়", image: "/productsImages/gur-jhola.webp" },
+  { id: 12, name: "খেজুরের দানাদার গুড়", image: "/productsImages/gur-danadar.webp" },
+  { id: 2, name: "অর্গানিক খাঁটি ঘি", image: "/productsImages/ghee.webp" },
+  { id: 7, name: "লিচু ফুলের মধু", image: "/productsImages/lichu.webp" },
 ];
 
+const AUTO_ADVANCE_MS = 5000;
+
 export default function Hero() {
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [prices, setPrices] = useState({}); // id -> { label, price }
 
-  // Auto slide functionality
+  // Prices come from the database, so the hero never shows a stale price
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 4000); // Change slide every 4 seconds
-
-    return () => clearInterval(interval);
+    fetch("/api/products?status=available")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.success) return;
+        const map = {};
+        for (const p of data.products) {
+          const v = getDefaultVariant(p);
+          map[p.id] = { label: v.label, price: v.price };
+        }
+        setPrices(map);
+      })
+      .catch(() => {});
   }, []);
 
-  // Manual slide navigation
-  const goToSlide = (index) => {
-    setCurrentSlide(index);
-  };
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(
+      () => setActive((i) => (i + 1) % showcase.length),
+      AUTO_ADVANCE_MS
+    );
+    return () => clearInterval(t);
+  }, [paused]);
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % slides.length);
-  };
-
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
+  const current = showcase[active];
+  const price = prices[current.id];
 
   return (
-    <section
-      id="home"
-      className="bg-white min-h-[70vh] pb-8 flex items-center pt-4 md:pt-6 mx-auto"
-    >
-      <div className="container mx-auto flex flex-col-reverse md:flex-row items-center">
-        {/* Left Content */}
-        <div className="w-full md:w-1/2 text-center md:text-left space-y-6 px-4">
-          <motion.h1
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-4xl md:text-5xl font-bold text-green-900"
-          >
-            Vaizans Organic
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            className="text-green-800 text-lg md:text-xl text-start"
-          >
-            বিশ্বাস, স্বাদ ও স্বাস্থ্য একসাথে পৌঁছে দিতে আমরা অঙ্গীকারবদ্ধ।
-          </motion.p>
-          {/* Subtitle */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            className="text-green-800 text-lg md:text-xl mb-6 text-start"
-          >
-            আমরা সরাসরি কৃষক ও গাছিদের কাছ থেকে স্বাস্থ্যকর খাবার পৌঁছে দিই। বিশ্বাস,
-            স্বাদ ও স্বাস্থ্য একসাথে আপনার ঘরে।
-          </motion.p>
-
-          {/* Additional Info */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="text-green-700 mb-6 space-y-2 text-start"
-          >
-            <p>✅ চুয়াডাঙ্গার ঐতিহ্যবাহী খাঁটি খেজুরের গুড়</p>
-            <p>✅ ১০০% খাঁটি ঘি, সম্পূর্ণ ভেজালমুক্ত</p>
-            <p>✅ ১০০% খাঁটি মধু</p>
-            <p>✅ ঘানি ভাঙা খাঁটি সরিষার তেল।</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-          >
-            <CTAButton text="অর্ডার করুন এখনই" href="#contact" />
-          </motion.div>
-        </div>
-
-        {/* Right Image */}
-        {/* <motion.div
-          initial={{ opacity: 0, x: 100 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="w-full md:w-1/2 mb-8 md:mb-0 flex justify-center"
-        >
-          <img src="/hero.webp" alt="অর্গানিক ঘি" className="" />
-        </motion.div> */}
-
-        {/* Right Image Slider */}
+    <section id="home" className="bg-cream">
+      <div className="container mx-auto px-4 md:px-6 pt-6 pb-10 md:pt-12 md:pb-14 grid md:grid-cols-2 gap-8 md:gap-12 items-center">
+        {/* Text */}
         <motion.div
-          initial={{ opacity: 0, x: 100 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="w-full md:w-1/2 mb-8 md:mb-0 flex justify-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-col gap-5 md:gap-6 order-2 md:order-1"
         >
-          <div className="relative w-full max-w-2xl opacity-90">
-            {/* Slider Container */}
-            <div className="overflow-hidden rounded-lg shadow-lg">
-              <div
-                className="flex transition-transform duration-500 ease-in-out"
-                style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-              >
-                {slides.map((slide, index) => (
-                  <div key={slide.id} className="w-full flex-shrink-0">
-                    <img
-                      src={slide.image}
-                      alt={slide.alt}
-                      className="w-full h-auto object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
+          <span className="self-start bg-sand text-clay-dark font-semibold text-sm px-3.5 py-1.5 rounded-full">
+            চুয়াডাঙ্গা থেকে সরাসরি · শীতের মৌসুম
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] leading-[1.15] font-bold text-forest">
+            গাছির হাতে তৈরি
+            <br />
+            <span className="text-clay">খাঁটি খেজুরের গুড়</span>
+          </h1>
+          <p className="text-base md:text-lg leading-relaxed text-[#4A4840] max-w-[520px]">
+            ভোরের তাজা রস, মাটির চুলায় জ্বাল — কোনো চিনি বা কেমিক্যাল ছাড়া।
+            সরাসরি গাছিদের কাছ থেকে আপনার ঘরে।
+          </p>
+
+          {price && (
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <span className="text-muted">{current.name}</span>
+              <span className="font-display text-3xl md:text-4xl font-bold text-forest">
+                ৳{price.price.toLocaleString("en-BD")}
+              </span>
+              <span className="text-muted">/ {price.label}</span>
             </div>
+          )}
 
-            {/* Navigation Arrows */}
-            {/* <button
-              onClick={prevSlide}
-              className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white text-green-900 rounded-full p-2 shadow-lg transition-all duration-200"
-              aria-label="Previous slide"
+          <div className="flex gap-3 flex-wrap">
+            <Link
+              href={`/pages/productDetails/${current.id}`}
+              className="bg-forest hover:bg-forest-2 text-white font-semibold text-base md:text-lg px-7 min-h-12 rounded-xl inline-flex items-center transition"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-
-            <button
-              onClick={nextSlide}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white text-green-900 rounded-full p-2 shadow-lg transition-all duration-200"
-              aria-label="Next slide"
+              এখনই অর্ডার করুন
+            </Link>
+            <a
+              href={whatsappLink("আসসালামু আলাইকুম, আমি অর্ডার করতে চাই।")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white border-2 border-wa text-wa font-semibold text-base md:text-lg px-5 min-h-12 rounded-xl inline-flex items-center gap-2.5 hover:bg-leaf transition"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </button> */}
+              <FaWhatsapp className="text-xl" />
+              WhatsApp এ অর্ডার
+            </a>
+          </div>
+        </motion.div>
 
-            {/* Dots Indicator */}
-            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-              {slides.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => goToSlide(index)}
-                  className={` w-1 md:w-3 md:h-3 h-1 rounded-full transition-all duration-300 ${
-                    index === currentSlide
-                      ? "bg-green-700 scale-125"
-                      : "bg-white/80 hover:bg-white"
+        {/* Product picker */}
+        <motion.div
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="order-1 md:order-2"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <Link
+            href={`/pages/productDetails/${current.id}`}
+            className="block bg-sand rounded-3xl p-3 md:p-7"
+            aria-label={current.name}
+          >
+            <div className="relative w-full max-w-[260px] sm:max-w-[360px] md:max-w-[480px] mx-auto aspect-square rounded-2xl overflow-hidden">
+              {showcase.map((item, i) => (
+                <Image
+                  key={item.id}
+                  src={item.image}
+                  alt={item.name}
+                  fill
+                  sizes="(max-width: 768px) 90vw, 480px"
+                  priority={i === 0}
+                  className={`object-cover transition-opacity duration-500 ${
+                    i === active ? "opacity-100" : "opacity-0"
                   }`}
-                  aria-label={`Go to slide ${index + 1}`}
                 />
               ))}
             </div>
+          </Link>
+
+          <div className="flex gap-2.5 md:gap-3 justify-center mt-4">
+            {showcase.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActive(i);
+                  setPaused(true);
+                }}
+                aria-label={item.name}
+                aria-pressed={i === active}
+                className={`relative w-14 h-14 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden bg-white transition ${
+                  i === active
+                    ? "border-[3px] border-forest"
+                    : "border border-[#DDD5C4] opacity-80 hover:opacity-100"
+                }`}
+              >
+                <Image src={item.image} alt="" fill sizes="72px" className="object-cover" />
+              </button>
+            ))}
           </div>
         </motion.div>
       </div>

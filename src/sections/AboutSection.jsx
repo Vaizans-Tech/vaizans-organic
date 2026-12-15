@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 export default function AboutSection() {
     return (
-        <section id="about" className="py-20 bg-white">
+        <section id="about" className="py-20 bg-white scroll-mt-28">
             <div className="container mx-auto px-6 space-y-8">
 
                 {/* Heading */}
@@ -12,7 +12,7 @@ export default function AboutSection() {
                     initial={{ opacity: 0, y: -30 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6 }}
-                    className="text-3xl md:text-4xl font-bold text-green-900 text-center"
+                    className="font-display text-3xl md:text-4xl font-bold text-forest text-center"
                 >
                     আমাদের সম্পর্কে
                 </motion.h2>

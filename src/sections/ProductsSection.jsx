@@ -69,56 +69,42 @@ export default function ProductsSection() {
   };
 
   return (
-    <section id="products" className="py-12 bg-green-50 ">
-      <div className="container mx-auto px-6">
-        <motion.h2
-          initial={{ opacity: 0, y: -30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-3xl md:text-4xl font-bold text-green-900 mb-10"
-        >
-          আমাদের পণ্য সমূহ
-        </motion.h2>
-
-        {/* ✅ Category Buttons */}
-        <div className="flex flex-wrap justify-center items-center gap-1 md:gap-2 lg:gap-4 mb-12">
-          {/* All Button */}
-          <button
-            onClick={() => {
-              setSelectedCategory("সকল");
-              //   setSelectedSub("");
-            }}
-            className={`flex items-center px-5 py-2 rounded-full lg:text-sm text-xs font-semibold border shadow-sm transition ${
-              selectedCategory === "সকল"
-                ? "bg-green-800 text-white"
-                : "bg-white text-green-800 border-green-300 hover:bg-green-100"
-            }`}
+    <section id="products" className="py-12 md:py-16 bg-cream scroll-mt-28">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6 md:mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
           >
-            সবগুলো পণ্য
-          </button>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-forest mb-1.5">
+              আমাদের প্রোডাক্ট
+            </h2>
+            <p className="text-muted">ওজন বেছে নিয়ে সরাসরি কার্টে যোগ করুন</p>
+          </motion.div>
 
-          {/* Category Buttons */}
-          {productCategories
-            .filter((cat) => cat !== "সকল")
-            .map((cat) => {
+          {/* Category chips */}
+          <div className="flex gap-2 flex-wrap" role="group" aria-label="ক্যাটাগরি">
+            {productCategories.map((cat) => {
               const isActive = selectedCategory === cat;
               return (
-                <div key={cat} className="relative">
-                  <button
-                    onClick={() => {
-                      setSelectedCategory(cat);
-                    }}
-                    className={`flex items-center md:px-6 px-2 lg:text-sm text-xs cursor-pointer md:py-3 py-1 rounded-full font-semibold border shadow-sm transition ${
-                      isActive
-                        ? "bg-green-800 text-white"
-                        : "bg-white text-green-800 border-green-300 hover:bg-green-100"
-                    }`}
-                  >
-                    <span>{cat}</span>
-                  </button>
-                </div>
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  aria-pressed={isActive}
+                  className={`min-h-10 md:min-h-11 px-4 md:px-[18px] rounded-full text-sm md:text-base border transition ${
+                    isActive
+                      ? "bg-forest border-forest text-white font-semibold"
+                      : "bg-white border-[#DDD5C4] text-ink hover:border-forest"
+                  }`}
+                >
+                  {cat}
+                </button>
               );
             })}
+          </div>
         </div>
 
         {/* Loading State */}
@@ -129,14 +115,15 @@ export default function ProductsSection() {
         ) : (
           <>
             {/* ✅ Products Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:gap-8 lg:gap-6 md:gap-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
               {filteredProducts.length > 0 ? (
                 filteredProducts.map((product, index) => (
                   <motion.div
                     key={product._id || product.id}
-                    initial={{ opacity: 0, y: 50 }}
+                    initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: index * 0.15 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.4, delay: (index % 3) * 0.08 }}
                   >
                     <ProductCard product={product} loading={loading} />
                   </motion.div>
@@ -169,7 +156,7 @@ export default function ProductsSection() {
                   {/* Optional Button */}
                   <button
                     onClick={resetFilters}
-                    className="px-6 py-2 bg-green-800 text-white rounded-full font-medium hover:bg-green-700 transition"
+                    className="px-6 py-2 bg-forest text-white rounded-full font-medium hover:bg-forest-2 transition"
                   >
                     {query ? "সব পণ্য দেখুন" : "অন্যান্য ক্যাটাগরি দেখুন"}
                   </button>

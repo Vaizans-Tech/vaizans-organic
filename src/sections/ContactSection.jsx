@@ -5,14 +5,14 @@ import { Facebook, FacebookIcon, MessageCircleMore } from "lucide-react";
 
 export default function ContactSection() {
   return (
-    <section id="contact" className="py-32 bg-green-50">
+    <section id="contact" className="py-20 md:py-24 bg-cream scroll-mt-28">
       <div className="container mx-auto max-w-4xl px-6 text-center">
         {/* Heading */}
         <motion.h2
           initial={{ opacity: 0, y: -30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-3xl md:text-4xl font-bold text-green-900 mb-6"
+          className="font-display text-3xl md:text-4xl font-bold text-forest mb-6"
         >
           আমাদের সাথে যোগাযোগ করুন
         </motion.h2>

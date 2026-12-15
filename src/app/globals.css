@@ -9,6 +9,22 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-bengali);
+  --font-display: var(--font-heading), var(--font-bengali), sans-serif;
+
+  /* Brand colors from the redesign */
+  --color-forest: #1F4D2B;
+  --color-forest-2: #2E6B3A;
+  --color-leaf: #E5EFE3;
+  --color-cream: #FBF8F1;
+  --color-sand: #F3E3C8;
+  --color-wheat: #F3D9A8;
+  --color-clay: #8A4713;
+  --color-clay-dark: #7A3F10;
+  --color-bark: #4A2A12;
+  --color-line: #ECE6DA;
+  --color-ink: #2A2A26;
+  --color-muted: #5C5A52;
+  --color-wa: #146C3A;
 }
 
 @media (prefers-color-scheme: dark) {

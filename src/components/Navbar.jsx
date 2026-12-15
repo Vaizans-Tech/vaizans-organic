@@ -1,121 +1,117 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import { Menu, X, ShoppingCart } from "lucide-react";
-
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
+
+const navigation = [
+  { name: "প্রোডাক্ট", href: "/#products" },
+  { name: "আমাদের সম্পর্কে", href: "/#about" },
+  { name: "রিভিউ", href: "/#testimonials" },
+  { name: "অর্ডার ট্র্যাক", href: "/track-order" },
+  { name: "যোগাযোগ", href: "/#contact" },
+];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const { getTotalItems, setIsCartOpen } = useCart();
+  const totalItems = getTotalItems();
 
+  // Hide on scroll down, show on scroll up
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-
-      if (currentScrollY > lastScrollY && currentScrollY > 100) {
-        // scrolling down → hide navbar
-        setIsVisible(false);
-      } else {
-        // scrolling up → show navbar
-        setIsVisible(true);
-      }
-
-      setLastScrollY(currentScrollY);
+      const y = window.scrollY;
+      setIsVisible(!(y > lastScrollY.current && y > 100));
+      lastScrollY.current = y;
     };
-
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
-  const navigation = [
-    { name: "হোম", href: "/#home" },
-    { name: "প্রোডাক্ট", href: "/#products" },
-    { name: "আমাদের সম্পর্কে", href: "/#about" },
-    { name: "কাস্টমার রিভিউ ", href: "/#testimonials" },
-    { name: "যোগাযোগ", href: "/#contact" },
-  ];
+  }, []);
+
+  const cartButton = (
+    <button
+      type="button"
+      onClick={() => setIsCartOpen(true)}
+      aria-label={`কার্ট, ${totalItems}টি আইটেম`}
+      className="relative w-11 h-11 rounded-full border border-line bg-white flex items-center justify-center text-forest hover:bg-leaf transition"
+    >
+      <ShoppingCart size={22} />
+      {totalItems > 0 && (
+        <span className="absolute -top-1 -right-1 bg-red-700 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+          {totalItems}
+        </span>
+      )}
+    </button>
+  );
 
   return (
     <nav
-      className={`fixed w-full z-50 bg-white shadow-md transition-transform duration-500 ${
+      className={`fixed w-full z-50 transition-transform duration-500 ${
         isVisible ? "translate-y-0" : "-translate-y-full"
       }`}
-      style={{ fontFamily: 'var(--font-bengali), "Noto Sans Bengali", sans-serif' }}
     >
-      <div className="container mx-auto flex justify-between items-center py-3 px-6">
-        {/* Logo */}
-        <Link href={"/"} className="flex  cursor-pointer items-center">
-          <img
-            className="md:h-20 h-8"
-            src="/VaizanasOrganic.png"
-            alt="VaizanasOrganic"
-          />
-          {/* <span className="text-red-500 font-extrabold">Vaizans_</span>Organic */}
-        </Link>
-
-        {/* Desktop Menu */}
-        <div className="hidden md:flex lg:space-x-14 md:space-x-10  items-center">
-          {navigation.map((item) => (
-            <Link
-              key={item.name}
-              href={item.href}
-              className="text-green-800 cursor-pointer hover:text-green-600 font-medium transition"
-            >
-              {item.name}
-            </Link>
-          ))}
-          {/* Cart Button */}
-          <button
-            onClick={() => setIsCartOpen(true)}
-            className="relative p-2 text-green-800 hover:text-green-600 transition"
-          >
-            <ShoppingCart size={24} />
-            {getTotalItems() > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                {getTotalItems()}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Mobile Menu Button & Cart */}
-        <div className="md:hidden flex items-center gap-4 text-black">
-          <button
-            onClick={() => setIsCartOpen(true)}
-            className="relative p-2"
-          >
-            <ShoppingCart size={24} />
-            {getTotalItems() > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                {getTotalItems()}
-              </span>
-            )}
-          </button>
-          <button onClick={() => setIsOpen(!isOpen)}>
-            {isOpen ? <X size={28} /> : <Menu size={28} />}
-          </button>
-        </div>
+      {/* Announcement bar */}
+      <div className="bg-forest text-white text-xs sm:text-sm h-9 px-4 flex items-center justify-center gap-6 text-center">
+        <span>শীতের খাঁটি খেজুরের গুড় এসে গেছে</span>
+        <span className="hidden sm:inline text-wheat">
+          সারা দেশে ক্যাশ অন ডেলিভারি
+        </span>
       </div>
 
-      {/* Mobile Menu */}
-      {isOpen && (
-        <div className="md:hidden bg-green-50 text-center  px-6 py-5 space-y-6">
-          {navigation.map((item) => (
-            <Link
-              key={item.name}
-              href={item.href}
-              className="block text-green-800 font-medium hover:text-green-600"
-              onClick={() => setIsOpen(false)}
+      <div className="bg-white border-b border-line shadow-sm">
+        <div className="container mx-auto flex justify-between items-center gap-6 py-2.5 md:py-3 px-4 md:px-6">
+          <Link href="/" className="flex items-center flex-none">
+            <img className="md:h-14 h-11 w-auto" src="/logo.png" alt="Vaizans Organic" />
+          </Link>
+
+          {/* Desktop menu */}
+          <div className="hidden md:flex items-center lg:gap-8 md:gap-5">
+            {navigation.map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                className="text-forest font-medium hover:text-forest-2 transition"
+              >
+                {item.name}
+              </Link>
+            ))}
+            {cartButton}
+          </div>
+
+          {/* Mobile: cart + menu */}
+          <div className="md:hidden flex items-center gap-2">
+            {cartButton}
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
+              aria-expanded={isOpen}
+              className="w-11 h-11 flex items-center justify-center text-forest"
             >
-              {item.name}
-            </Link>
-          ))}
+              {isOpen ? <X size={26} /> : <Menu size={26} />}
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Mobile menu */}
+        {isOpen && (
+          <div className="md:hidden bg-cream border-t border-line px-6 py-4 flex flex-col">
+            {navigation.map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                className="py-3 text-forest font-medium text-center"
+                onClick={() => setIsOpen(false)}
+              >
+                {item.name}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
     </nav>
   );
 }

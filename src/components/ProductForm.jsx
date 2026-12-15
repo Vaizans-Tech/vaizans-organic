@@ -47,6 +47,7 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
     shelfLife: "",
     mainPrice: "",
     discountPrice: "",
+    variants: [],
     rating: 0,
     reviews: 0,
     status: "available",
@@ -57,6 +58,24 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const addVariant = () =>
+    setFormData((prev) => ({
+      ...prev,
+      variants: [...prev.variants, { label: "", price: "" }],
+    }));
+  const removeVariant = (index) =>
+    setFormData((prev) => ({
+      ...prev,
+      variants: prev.variants.filter((_, i) => i !== index),
+    }));
+  const updateVariant = (index, field, value) =>
+    setFormData((prev) => ({
+      ...prev,
+      variants: prev.variants.map((v, i) =>
+        i === index ? { ...v, [field]: value } : v
+      ),
+    }));
   const [uploadingImages, setUploadingImages] = useState(false);
   const [imagePreviews, setImagePreviews] = useState([]); // Store { file: File, preview: string } or { url: string } for existing images
 
@@ -94,6 +113,9 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
         shelfLife: product.shelfLife || "",
         mainPrice: product.mainPrice || "",
         discountPrice: product.discountPrice || "",
+        variants: Array.isArray(product.variants)
+          ? product.variants.map((v) => ({ label: v.label, price: v.price }))
+          : [],
         rating: product.rating || 0,
         reviews: product.reviews || 0,
         status: product.status || "available",
@@ -122,6 +144,7 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
         shelfLife: "",
         mainPrice: "",
         discountPrice: "",
+        variants: [],
         rating: 0,
         reviews: 0,
         status: "available",
@@ -290,6 +313,9 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
         discountPrice: formData.discountPrice
           ? Number(formData.discountPrice)
           : null,
+        variants: formData.variants
+          .filter((v) => String(v.label).trim() && Number(v.price) > 0)
+          .map((v) => ({ label: String(v.label).trim(), price: Number(v.price) })),
       };
 
       // Validate that we have at least one image
@@ -679,6 +705,52 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Weight variants */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
+                ওজন ও দাম (Weight variants)
+              </h3>
+              <p className="text-xs text-gray-500">
+                একাধিক ওজন থাকলে প্রতিটার দাম দিন। যে ওজনের দাম উপরের
+                Discount/Main Price এর সমান, কার্ডে সেটাই দেখাবে। খালি রাখলে
+                একটাই দাম চলবে।
+              </p>
+              {formData.variants.map((variant, index) => (
+                <div key={index} className="flex gap-2 items-center">
+                  <input
+                    type="text"
+                    value={variant.label}
+                    onChange={(e) => updateVariant(index, "label", e.target.value)}
+                    placeholder="e.g., 500 গ্রাম"
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-900"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={variant.price}
+                    onChange={(e) => updateVariant(index, "price", e.target.value)}
+                    placeholder="দাম ৳"
+                    className="w-32 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeVariant(index)}
+                    className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg"
+                    aria-label="এই ওজন বাদ দিন"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={addVariant}
+                className="px-4 py-2 border border-green-600 text-green-700 rounded-lg hover:bg-green-50 text-sm font-medium"
+              >
+                + ওজন যোগ করুন
+              </button>
             </div>
 
             {/* Status & Settings */}

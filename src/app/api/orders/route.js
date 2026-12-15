@@ -1,5 +1,7 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { serializeOrder } from "@/lib/prisma";
+import { getDefaultVariant, priceForVariant } from "@/lib/variants";
 
 // Generate unique order number
 function generateOrderNumber() {
@@ -85,6 +87,61 @@ export async function POST(request) {
       }
     }
 
+    // Recalculate prices from the database so the client cannot change them
+    const productIds = [
+      ...new Set(items.map((item) => Number.parseInt(item.productId, 10))),
+    ];
+    const dbProducts = await prisma.product.findMany({
+      where: { id: { in: productIds.filter(Number.isInteger) } },
+      select: {
+        id: true,
+        name: true,
+        mainPrice: true,
+        discountPrice: true,
+        variants: true,
+        weightOptions: true,
+        status: true,
+      },
+    });
+    const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+
+    const pricedItems = [];
+    for (const item of items) {
+      const dbProduct = productMap.get(Number.parseInt(item.productId, 10));
+      if (!dbProduct || dbProduct.status !== "available") {
+        return NextResponse.json(
+          { success: false, error: `"${item.name}" এখন অর্ডার করা যাচ্ছে না` },
+          { status: 400 }
+        );
+      }
+      const quantity = Math.floor(Number(item.quantity));
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100) {
+        return NextResponse.json(
+          { success: false, error: "Each item must have a valid quantity" },
+          { status: 400 }
+        );
+      }
+      const variant = item.variant || getDefaultVariant(dbProduct).label;
+      const price = priceForVariant(dbProduct, variant);
+      if (!price) {
+        return NextResponse.json(
+          { success: false, error: `"${dbProduct.name}" এর ${variant} পাওয়া যাচ্ছে না` },
+          { status: 400 }
+        );
+      }
+      pricedItems.push({
+        productId: dbProduct.id,
+        name: dbProduct.name,
+        quantity,
+        price,
+        total: price * quantity,
+        image: item.image || "",
+        variant,
+      });
+    }
+    const serverTotalAmount = pricedItems.reduce((sum, i) => sum + i.total, 0);
+    const serverTotalItems = pricedItems.reduce((sum, i) => sum + i.quantity, 0);
+
     // Create order with its items in one transaction
     const order = await prisma.order.create({
       data: {
@@ -97,20 +154,12 @@ export async function POST(request) {
         district: customerInfo.district,
         postalCode: customerInfo.postalCode || "",
         deliveryInstructions: customerInfo.deliveryInstructions || "",
-        totalAmount: Number(totalAmount),
-        totalItems: Number(totalItems),
+        totalAmount: serverTotalAmount,
+        totalItems: serverTotalItems,
         paymentMethod,
         status: "pending",
         items: {
-          create: items.map((item) => ({
-            productId: Number.parseInt(item.productId, 10) || 0,
-            name: item.name,
-            quantity: Number(item.quantity),
-            price: Number(item.price),
-            total: Number(item.total) || Number(item.price) * Number(item.quantity),
-            image: item.image || "",
-            variant: item.variant || "1 কেজি",
-          })),
+          create: pricedItems,
         },
       },
       include: { items: true },
@@ -135,6 +184,9 @@ export async function POST(request) {
 
 // GET - Fetch all orders (for dashboard)
 export async function GET(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");

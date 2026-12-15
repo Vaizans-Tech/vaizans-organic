@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { createSessionToken, SESSION_MAX_AGE } from "@/lib/session";
 
 // Credentials come from environment variables (.env.local)
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
@@ -12,10 +13,8 @@ export async function POST(request) {
 
     // Validate credentials
     if (ADMIN_EMAIL && ADMIN_PASSWORD && email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-      // Create session token (simple implementation)
-      const sessionToken = Buffer.from(
-        `${email}:${Date.now()}`
-      ).toString("base64");
+      // Signed session token, checked by middleware and API routes
+      const sessionToken = await createSessionToken(email);
 
       // Set cookie
       const cookieStore = await cookies();
@@ -23,7 +22,7 @@ export async function POST(request) {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7, // 7 days
+        maxAge: SESSION_MAX_AGE,
         path: "/",
       });
 

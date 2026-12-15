@@ -648,6 +648,13 @@ export default function OrderForm({ isOpen, onClose }) {
                   <p className="text-lg sm:text-xl font-bold text-green-600 break-all">
                     {orderNumber}
                   </p>
+                  <p className="text-xs text-gray-500 mt-2">
+                    নম্বরটি সেভ করে রাখুন — এটা আর মোবাইল নম্বর দিয়ে{" "}
+                    <a href="/track-order" className="text-green-700 underline font-medium">
+                      অর্ডার ট্র্যাক
+                    </a>{" "}
+                    করতে পারবেন
+                  </p>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-600 mb-4 sm:mb-6">
                   আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব ডেলিভারির জন্য

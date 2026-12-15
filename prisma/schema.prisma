@@ -42,6 +42,9 @@ model Product {
   mainPrice           Float
   discountPrice       Float?
   weightOptions       String[]      @default([])
+  // Per-weight prices: [{ "label": "500 গ্রাম", "price": 300 }, ...]
+  // When empty, every weight sells at discountPrice || mainPrice.
+  variants            Json          @default("[]")
   rating              Float         @default(0)
   reviews             Int           @default(0)
   status              ProductStatus @default(available)

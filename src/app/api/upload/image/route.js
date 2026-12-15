@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 const IMGBB_API_KEY = process.env.IMGBB_API_KEY;
 const IMGBB_UPLOAD_URL = "https://api.imgbb.com/1/upload";
 
 export async function POST(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const formData = await request.formData();
     const file = formData.get("image");

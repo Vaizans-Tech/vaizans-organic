@@ -1,5 +1,7 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { parseId, pick, serializeProduct } from "@/lib/prisma";
+import { normalizeVariants } from "@/lib/variants";
 
 const UPDATABLE_FIELDS = [
   "name",
@@ -16,6 +18,7 @@ const UPDATABLE_FIELDS = [
   "mainPrice",
   "discountPrice",
   "weightOptions",
+  "variants",
   "rating",
   "reviews",
   "status",
@@ -50,6 +53,9 @@ export async function GET(request, { params }) {
 
 // PATCH - Update product
 export async function PATCH(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     const body = await request.json();
@@ -90,6 +96,12 @@ export async function PATCH(request, { params }) {
     if (updateData.discountPrice !== undefined) {
       updateData.discountPrice = updateData.discountPrice ? Number(updateData.discountPrice) : null;
     }
+    if (updateData.variants !== undefined) {
+      updateData.variants = normalizeVariants(updateData.variants);
+      if (updateData.variants.length > 0) {
+        updateData.weightOptions = updateData.variants.map((v) => v.label);
+      }
+    }
     if (updateData.rating !== undefined) updateData.rating = Number(updateData.rating) || 0;
     if (updateData.reviews !== undefined) updateData.reviews = Number(updateData.reviews) || 0;
 
@@ -107,6 +119,9 @@ export async function PATCH(request, { params }) {
 
 // DELETE - Delete product
 export async function DELETE(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     const { count } = id

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { parseId, pick, serializeCategory } from "@/lib/prisma";
 
@@ -28,6 +29,9 @@ export async function GET(request, { params }) {
 
 // PATCH - Update category
 export async function PATCH(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     if (!id || !(await prisma.category.findUnique({ where: { id } }))) {
@@ -65,6 +69,9 @@ export async function PATCH(request, { params }) {
 
 // DELETE - Delete category
 export async function DELETE(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     const { count } = id

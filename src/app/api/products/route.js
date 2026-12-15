@@ -1,4 +1,20 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
+import { normalizeVariants } from "@/lib/variants";
+
+// With per-weight prices, weightOptions mirrors the variant labels
+function variantFields(variants, weightOptions) {
+  const clean = normalizeVariants(variants);
+  return {
+    variants: clean,
+    weightOptions:
+      clean.length > 0
+        ? clean.map((v) => v.label)
+        : Array.isArray(weightOptions)
+        ? weightOptions
+        : [],
+  };
+}
 import prisma, { serializeProduct } from "@/lib/prisma";
 
 // GET - Fetch all products
@@ -52,6 +68,9 @@ export async function GET(request) {
 
 // POST - Create new product
 export async function POST(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const {
@@ -69,6 +88,7 @@ export async function POST(request) {
       mainPrice,
       discountPrice,
       weightOptions,
+      variants,
       rating,
       reviews,
       status,
@@ -125,7 +145,7 @@ export async function POST(request) {
         shelfLife: shelfLife || "",
         mainPrice: Number(mainPrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
-        weightOptions: Array.isArray(weightOptions) ? weightOptions : [],
+        ...variantFields(variants, weightOptions),
         rating: Number(rating) || 0,
         reviews: Number(reviews) || 0,
         status: status || "available",

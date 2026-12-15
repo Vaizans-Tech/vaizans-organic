@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { serializeCategory } from "@/lib/prisma";
 
@@ -27,6 +28,9 @@ export async function GET(request) {
 
 // POST - Create new category
 export async function POST(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { name, description, icon, isActive, order } = body;

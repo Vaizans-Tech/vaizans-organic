@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { parseId, serializeOrder } from "@/lib/prisma";
 
@@ -15,6 +16,9 @@ const notFound = () =>
 
 // PATCH - Update order status
 export async function PATCH(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     const { status } = await request.json();
@@ -59,6 +63,9 @@ export async function PATCH(request, { params }) {
 
 // GET - Get single order
 export async function GET(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     const order =
@@ -83,6 +90,9 @@ export async function GET(request, { params }) {
 
 // DELETE - Delete order (its items are removed by the cascade)
 export async function DELETE(request, { params }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const id = parseId((await params).id);
     if (id) {

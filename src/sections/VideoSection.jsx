@@ -1,23 +1,22 @@
 "use client";
 import { motion } from "framer-motion";
-import React, { useEffect } from "react";
+import React from "react";
 
-const VideoUrl = [
-  "https://www.facebook.com/reel/1321954059429579",
-  "https://www.facebook.com/reel/1830355297577800",
-  "https://www.facebook.com/reel/1347452420078560",
+// Our own videos, served from public/videos
+const localVideos = [
+  {
+    src: "/videos/khejur-gur-promo.mp4",
+    title: "চুয়াডাঙ্গার খাঁটি খেজুরের গুড়",
+  },
+  {
+    src: "/videos/ghee-reel-pabna.mp4",
+    poster: "/videos/ghee-reel-pabna.jpg",
+    title: "পাবনার খাঁটি ঘি",
+  },
 ];
 
+
 const VideoSection = () => {
-  // Replace this with your Facebook Reels/video URL
-
-  useEffect(() => {
-    // Re-render Facebook plugin when component loads
-    if (window.FB) {
-      window.FB.XFBML.parse();
-    }
-  }, []);
-
   return (
     <section className="pt-16 bg-white">
       <div className="container mx-auto px-6 text-center">
@@ -25,33 +24,37 @@ const VideoSection = () => {
           initial={{ opacity: 0, y: -30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-3xl md:text-4xl font-bold text-green-900 mb-12"
+          className="font-display text-3xl md:text-4xl font-bold text-forest mb-12"
         >
           ভিডিও সমূহ
         </motion.h2>
 
+        {/* Our videos */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className=" flex flex-wrap max-w-[1200px] mx-auto"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-[760px] mx-auto"
         >
-          {VideoUrl.map((url, index) => (
-            <div key={index} className="mx-auto rounded-lg  ">
-              <iframe
-                src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
-                  url
-                )}&show_text=false&width=500&height=600`}
-                width="100%"
-                height="400"
-                style={{ border: "none", overflow: "hidden" }}
-                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                allowFullScreen
-                title={`Facebook Reel ${index + 1}`}
-              ></iframe>
-            </div>
+          {localVideos.map((video) => (
+            <figure key={video.src} className="flex flex-col gap-3">
+              <video
+                src={video.src}
+                poster={video.poster}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full aspect-[9/16] bg-black rounded-2xl shadow-lg object-contain"
+              >
+                আপনার ব্রাউজার ভিডিও সাপোর্ট করে না।
+              </video>
+              <figcaption className="font-semibold text-green-900">
+                {video.title}
+              </figcaption>
+            </figure>
           ))}
         </motion.div>
+
       </div>
     </section>
   );

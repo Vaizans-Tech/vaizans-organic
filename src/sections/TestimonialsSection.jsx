@@ -45,6 +45,13 @@ const testimonials = [
   },
 ];
 
+// Customer review videos on Facebook
+const reviewVideos = [
+  "https://www.facebook.com/reel/1321954059429579",
+  "https://www.facebook.com/reel/1830355297577800",
+  "https://www.facebook.com/reel/1347452420078560",
+];
+
 const testimonialsImage = [
   "/testimonials/img1.png",
   "/testimonials/img2.png",
@@ -55,13 +62,13 @@ const testimonialsImage = [
 
 export default function TestimonialsSection() {
   return (
-    <section id="testimonials" className="py-20 bg-white">
+    <section id="testimonials" className="py-20 bg-white scroll-mt-28">
       <div className="container mx-auto  px-6 text-center">
         <motion.h2
           initial={{ opacity: 0, y: -30 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-3xl md:text-4xl font-bold text-green-900 mb-12"
+          className="font-display text-3xl md:text-4xl font-bold text-forest mb-12"
         >
           আমাদের কাস্টমারদের রিভিউ
           {/* অভিজ্ঞতা */}
@@ -84,6 +91,31 @@ export default function TestimonialsSection() {
             </motion.div>
           ))}
         </div>
+
+        {/* Review videos */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-wrap gap-4 justify-center max-w-[1200px] mx-auto mt-12"
+        >
+          {reviewVideos.map((url, index) => (
+            <div key={url} className="rounded-lg overflow-hidden">
+              <iframe
+                src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
+                  url
+                )}&show_text=false&width=500&height=600`}
+                width="100%"
+                height="400"
+                style={{ border: "none", overflow: "hidden" }}
+                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                allowFullScreen
+                loading="lazy"
+                title={`কাস্টমার রিভিউ ভিডিও ${index + 1}`}
+              ></iframe>
+            </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   );

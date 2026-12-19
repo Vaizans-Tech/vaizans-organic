@@ -1,6 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { deliveryCharge } from "@/lib/delivery";
 
 const CartContext = createContext();
 
@@ -15,19 +16,36 @@ export const useCart = () => {
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  // "inside" or "outside" Dhaka, picked in the cart; the order form
+  // replaces it with the district the customer types
+  const [deliveryZone, setDeliveryZone] = useState("inside");
+  // Product whose weight picker is open (cards with several weights)
+  const [pickerProduct, setPickerProduct] = useState(null);
+  const [loaded, setLoaded] = useState(false);
 
   // Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem("cart");
-    if (savedCart) {
-      setCartItems(JSON.parse(savedCart));
+    try {
+      const savedCart = localStorage.getItem("cart");
+      if (savedCart) setCartItems(JSON.parse(savedCart));
+      const savedZone = localStorage.getItem("deliveryZone");
+      if (savedZone === "inside" || savedZone === "outside") setDeliveryZone(savedZone);
+    } catch {
+      // Private mode or bad data: start with an empty cart
     }
+    setLoaded(true);
   }, []);
 
-  // Save cart to localStorage whenever it changes
+  // Save cart to localStorage whenever it changes (after the first load)
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cartItems));
-  }, [cartItems]);
+    if (!loaded) return;
+    try {
+      localStorage.setItem("cart", JSON.stringify(cartItems));
+      localStorage.setItem("deliveryZone", deliveryZone);
+    } catch {
+      // Storage full or blocked
+    }
+  }, [cartItems, deliveryZone, loaded]);
 
   const addToCart = (product, variant, quantity, price) => {
     // Support both _id (API) and id (static data)
@@ -45,15 +63,11 @@ export const CartProvider = ({ children }) => {
       category: product.category,
     };
 
-    // Check if item exists before updating state
-    const existingItem = cartItems.find((item) => item.id === cartItem.id);
-    const isNewItem = !existingItem;
+    const isNewItem = !cartItems.some((item) => item.id === cartItem.id);
 
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.id === cartItem.id);
-
       if (existingItem) {
-        // Update quantity if item already exists
         return prevItems.map((item) =>
           item.id === cartItem.id
             ? {
@@ -63,28 +77,19 @@ export const CartProvider = ({ children }) => {
               }
             : item
         );
-      } else {
-        // Add new item
-        return [...prevItems, cartItem];
       }
+      return [...prevItems, cartItem];
     });
 
-    // Show toast only once, outside of setState callback
-    if (isNewItem) {
-      toast.success(`Product added to cart Success`);
-    } else {
-      toast.success(`Product quantity updated in cart`);
-    }
+    toast.success(
+      isNewItem
+        ? `${product.name} (${variant}) কার্টে যোগ হয়েছে`
+        : `কার্টে ${product.name} এর পরিমাণ বাড়ানো হয়েছে`
+    );
   };
 
   const removeFromCart = (itemId) => {
-    const item = cartItems.find((item) => item.id === itemId);
     setCartItems((prevItems) => prevItems.filter((item) => item.id !== itemId));
-    if (item) {
-      toast.success(`${item.name} removed from cart`, {
-        icon: "🗑️",
-      });
-    }
   };
 
   const updateQuantity = (itemId, newQuantity) => {
@@ -92,15 +97,10 @@ export const CartProvider = ({ children }) => {
       removeFromCart(itemId);
       return;
     }
-
     setCartItems((prevItems) =>
       prevItems.map((item) =>
         item.id === itemId
-          ? {
-              ...item,
-              quantity: newQuantity,
-              total: newQuantity * item.price,
-            }
+          ? { ...item, quantity: newQuantity, total: newQuantity * item.price }
           : item
       )
     );
@@ -110,13 +110,15 @@ export const CartProvider = ({ children }) => {
     setCartItems([]);
   };
 
-  const getTotalItems = () => {
-    return cartItems.reduce((total, item) => total + item.quantity, 0);
-  };
+  const getTotalItems = () =>
+    cartItems.reduce((total, item) => total + item.quantity, 0);
 
-  const getTotalPrice = () => {
-    return cartItems.reduce((total, item) => total + item.total, 0);
-  };
+  // Products only, without delivery
+  const getTotalPrice = () =>
+    cartItems.reduce((total, item) => total + item.total, 0);
+
+  const getDeliveryCharge = (zone = deliveryZone) =>
+    deliveryCharge(getTotalPrice(), zone);
 
   const value = {
     cartItems,
@@ -126,8 +128,14 @@ export const CartProvider = ({ children }) => {
     clearCart,
     getTotalItems,
     getTotalPrice,
+    getDeliveryCharge,
+    deliveryZone,
+    setDeliveryZone,
     isCartOpen,
     setIsCartOpen,
+    pickerProduct,
+    openPicker: setPickerProduct,
+    closePicker: () => setPickerProduct(null),
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

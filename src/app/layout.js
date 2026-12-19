@@ -5,6 +5,9 @@ import ConditionalFooter from "@/components/ConditionalFooter";
 import { CartProvider } from "@/context/CartContext";
 import CartModal from "@/components/CartModal";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import BottomNav from "@/components/BottomNav";
+import VariantPicker from "@/components/VariantPicker";
+import { SearchProvider } from "@/context/SearchContext";
 import { siteConfig } from "@/lib/siteConfig";
 import { Toaster } from "react-hot-toast";
 
@@ -70,15 +73,19 @@ export default function RootLayout({ children }) {
         suppressHydrationWarning
       >
         <CartProvider>
+          <SearchProvider>
           <ConditionalNavbar />
           {children}
           <ConditionalFooter />
+          <BottomNav />
           <CartModal />
+          <VariantPicker />
           <FloatingWhatsApp />
+          </SearchProvider>
           <Toaster
   position="top-center"
   toastOptions={{
-    duration: 1000,
+    duration: 2000,
     style: {
       borderRadius: "10px",
       padding: "14px 18px",
@@ -91,8 +98,8 @@ export default function RootLayout({ children }) {
     success: {
       style: {
         background: "#ffffff",
-        color: "#16a34a",
-        border: "1px solid #16a34a20",
+        color: "#1F4D2B",
+        border: "1px solid #1F4D2B20",
       },
 
     },

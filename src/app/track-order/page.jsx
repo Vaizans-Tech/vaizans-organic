@@ -55,7 +55,7 @@ export default function TrackOrderPage() {
   const currentStep = order ? steps.findIndex((s) => s.key === order.status) : -1;
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-green-50 to-white pt-28 md:pt-36 pb-16 px-4">
+    <main className="min-h-screen bg-gradient-to-b from-green-50 to-white pt-8 md:pt-12 pb-16 px-4">
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
           <PackageSearch className="mx-auto text-green-800 mb-3" size={44} />

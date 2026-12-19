@@ -1,64 +1,75 @@
-"use client";
+import Link from "next/link";
+import { Check, ChevronRight } from "lucide-react";
+import { whatsappLink } from "@/lib/siteConfig";
 
-import { motion } from "framer-motion";
+// Put a photo of the gachis or the farm here (e.g. "/images/gachi.webp").
+// Until then a collage of our products is shown.
+const STORY_IMAGE = "";
 
+const collage = [
+  "/productsImages/gur-patali.webp",
+  "/productsImages/ghee.webp",
+  "/productsImages/lichu.webp",
+  "/productsImages/oil.webp",
+];
+
+const points = [
+  "চুয়াডাঙ্গার গাছিদের হাতে তৈরি খেজুরের গুড়",
+  "পাবনার ঘোষদের তৈরি খাঁটি গাওয়া ঘি",
+  "কালোজিরা, সরিষা ও লিচু ফুলের খাঁটি মধু",
+];
+
+// Short brand story on the home page
 export default function AboutSection() {
-    return (
-        <section id="about" className="py-20 bg-white scroll-mt-28">
-            <div className="container mx-auto px-6 space-y-8">
-
-                {/* Heading */}
-                <motion.h2
-                    initial={{ opacity: 0, y: -30 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    className="font-display text-3xl md:text-4xl font-bold text-forest text-center"
-                >
-                    আমাদের সম্পর্কে
-                </motion.h2>
-
-                {/* Intro Paragraph */}
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    className="text-green-800 text-lg md:text-xl leading-relaxed"
-                >
-                    আমরা বিক্রি করি চুয়াডাঙ্গার ঐতিহ্যবাহী খাঁটি খেজুরের গুড়, দুধ থেকে তৈরি অর্গানিক ঘি,
-                    ফুলের খাঁটি মধু ও ঘানি ভাঙা সরিষার তেল — সবই সম্পূর্ণ ভেজালমুক্ত।
-                    সারা দেশে আমরা হোম ডেলিভারি দিয়ে থাকি।
-                    বিশ্বাস, স্বাদ ও স্বাস্থ্য একসাথে পৌঁছে দিতে আমরা অঙ্গীকারবদ্ধ।
-                </motion.p>
-
-                {/* Key Highlights */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    transition={{ duration: 0.6, delay: 0.4 }}
-                    className="grid grid-cols-1 md:grid-cols-2 gap-6 text-green-700"
-                >
-                    <p>✅ চুয়াডাঙ্গার গাছিদের হাতে তৈরি খাঁটি খেজুরের গুড়</p>
-                    <p>✅ ১০০% খাঁটি ও প্রাকৃতিক পদ্ধতিতে তৈরি ঘি</p>
-                    <p>✅ কালোজিরা, সরিষা ও লিচু ফুলের খাঁটি মধু</p>
-                    <p>✅ ঘানি ভাঙা খাঁটি সরিষার তেল</p>
-                    <p>✅ সারা দেশে হোম ডেলিভারি সুবিধা</p>
-                    <p>✅ ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে মূল্য পরিশোধ</p>
-                    <p>✅ শীতের মৌসুমি গুড়ের স্টক সীমিত, তাই দ্রুত অর্ডার করুন</p>
-                    <p>✅ স্বাস্থ্যকর খাদ্যাভ্যাস গড়ে তোলা আমাদের লক্ষ্য</p>
-                </motion.div>
-
-                {/* Closing Paragraph */}
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.6 }}
-                    className="text-green-800 text-lg md:text-xl leading-relaxed"
-                >
-                    আমাদের উদ্দেশ্য হলো আপনার ঘরে ঘরে ১০০% খাঁটি ও নিরাপদ পণ্য পৌঁছে দেওয়া এবং সুস্থ জীবনযাপন নিশ্চিত করা।
-                    আপনার সুস্থ জীবনই আমাদের অনুপ্রেরণা। ❤️
-                </motion.p>
-
+  return (
+    <section id="about" className="bg-cream">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8 pt-8 sm:pt-14">
+        <div className="bg-white border border-line rounded-2xl sm:rounded-3xl overflow-hidden grid md:grid-cols-2">
+          {STORY_IMAGE ? (
+            <img src={STORY_IMAGE} alt="আমাদের গাছি" loading="lazy" className="w-full aspect-video md:aspect-auto md:h-full object-cover" />
+          ) : (
+            <div className="grid grid-cols-2 aspect-video md:aspect-auto md:min-h-[420px]" aria-hidden="true">
+              {collage.map((src) => (
+                <img key={src} src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+              ))}
             </div>
-        </section>
-    );
+          )}
+          <div className="p-4 sm:p-10 lg:p-12 flex flex-col justify-center gap-2 sm:gap-4">
+            <span className="font-bold text-clay text-xs sm:text-sm">আমাদের গল্প</span>
+            <h2 className="font-display text-[19px] sm:text-[34px] leading-tight font-bold text-forest">
+              সরাসরি গাছি আর কৃষকের কাছ থেকে আপনার ঘরে
+            </h2>
+            <p className="text-[13px] sm:text-base leading-relaxed sm:leading-[1.7] text-[#4A4840]">
+              চুয়াডাঙ্গার ঐতিহ্যবাহী খেজুরের গুড়, দুধ থেকে তৈরি ঘি, ফুলের মধু আর ঘানি ভাঙা সরিষার তেল,
+              সবই সম্পূর্ণ ভেজালমুক্ত। মাঝে কোনো দালাল নেই, তাই দামও ন্যায্য।
+            </p>
+            <ul className="hidden sm:flex flex-col gap-2">
+              {points.map((p) => (
+                <li key={p} className="flex items-center gap-2.5 text-ink">
+                  <Check size={20} strokeWidth={2.2} className="text-forest-2 flex-none" />
+                  {p}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-3 mt-1">
+              <a
+                href={whatsappLink("আসসালামু আলাইকুম, আপনাদের পণ্য সম্পর্কে জানতে চাই।")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-start inline-flex items-center gap-1.5 min-h-10 sm:min-h-[46px] sm:px-5 sm:border-2 sm:border-forest rounded-xl font-semibold text-[13px] sm:text-base text-forest hover:bg-leaf transition"
+              >
+                আমাদের সাথে কথা বলুন <ChevronRight size={18} />
+              </a>
+              <Link
+                href="/track-order"
+                className="hidden sm:inline-flex items-center min-h-[46px] px-2 font-semibold text-muted hover:text-forest"
+              >
+                অর্ডার ট্র্যাক করুন
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }

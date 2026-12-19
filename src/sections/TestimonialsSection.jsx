@@ -1,121 +1,115 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { Star } from "lucide-react";
+import { useProducts } from "@/lib/useProducts";
+import { siteConfig } from "@/lib/siteConfig";
 
-const testimonials = [
+// Customer words shown on the home page. Only reviews of products we sell now.
+const reviews = [
   {
-    id: 1,
     name: "মাহবুব হাসান",
-    profile: "/profile/img2.png",
-    feedback:
-      "আমি তাদের অর্গানিক ঘি নিয়েছি। স্বাদে দারুণ, একেবারে খাঁটি মনে হয়েছে। পরিবারের সবাই খুব পছন্দ করেছে।",
-    location: "ঢাকা",
+    place: "ঢাকা · অর্গানিক ঘি",
+    text: "আমি তাদের অর্গানিক ঘি নিয়েছি। স্বাদে দারুণ, একেবারে খাঁটি মনে হয়েছে। পরিবারের সবাই খুব পছন্দ করেছে।",
   },
   {
-    id: 2,
-    name: "সাবরিনা রহমান",
-    profile: "/profile/img2.png",
-    feedback:
-      "নদীর ইলিশের অর্ডার দিয়েছিলাম। একেবারে ফ্রেশ এবং টাটকা মাছ পেয়েছি। সত্যি অসাধারণ সার্ভিস!",
-    location: "ফেনী",
-  },
-  {
-    id: 3,
     name: "রুবেল মিয়া",
-    profile: "/profile/img2.png",
-    feedback:
-      "অর্গানিক প্রোডাক্টের জন্য অনেকদিন ধরে খুঁজছিলাম। Vaizans Organic আমার বিশ্বাস অর্জন করেছে।",
-    location: "চট্টগ্রাম",
-  },
-  {
-    id: 4,
-    name: "ফারহানা হক",
-    profile: "/profile/img2.png",
-    feedback:
-      "তাদের অর্গানিক চাল অর্ডার করেছিলাম। রান্নার পর ভাতের ঘ্রাণ ও স্বাদ দারুণ ছিল।",
-    location: "সিলেট",
-  },
-  {
-    id: 5,
-    name: "মোহাম্মদ হোসেন",
-    profile: "/profile/img2.png",
-    feedback:
-      "সব প্রোডাক্ট একেবারে ফ্রেশ এবং প্রাকৃতিক। বাজার থেকে আলাদা মানের জিনিস পেয়েছি।",
-    location: "কুমিল্লা",
+    place: "চট্টগ্রাম",
+    text: "অর্গানিক প্রোডাক্টের জন্য অনেকদিন ধরে খুঁজছিলাম। Vaizans Organic আমার বিশ্বাস অর্জন করেছে।",
   },
 ];
 
-// Customer review videos on Facebook
-const reviewVideos = [
-  "https://www.facebook.com/reel/1321954059429579",
-  "https://www.facebook.com/reel/1830355297577800",
-  "https://www.facebook.com/reel/1347452420078560",
-];
+// Facebook post screenshot from a customer
+const photoReview = { image: "/testimonials/img2.png", name: "Fariha vlog", source: "Facebook রিভিউ" };
 
-const testimonialsImage = [
-  "/testimonials/img1.png",
-  "/testimonials/img2.png",
-  "/testimonials/img4.png",
-  "/testimonials/img5.png",
-  "/testimonials/img3.png",
-];
+const Stars = ({ size = 16 }) => (
+  <span className="flex gap-0.5" aria-hidden="true">
+    {Array.from({ length: 5 }, (_, i) => (
+      <Star key={i} size={size} className="fill-[#D99A0B] text-[#D99A0B]" />
+    ))}
+  </span>
+);
 
 export default function TestimonialsSection() {
-  return (
-    <section id="testimonials" className="py-20 bg-white scroll-mt-28">
-      <div className="container mx-auto  px-6 text-center">
-        <motion.h2
-          initial={{ opacity: 0, y: -30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="font-display text-3xl md:text-4xl font-bold text-forest mb-12"
-        >
-          আমাদের কাস্টমারদের রিভিউ
-          {/* অভিজ্ঞতা */}
-        </motion.h2>
+  const { products } = useProducts();
+  // Overall rating from the product ratings, weighted by their review counts
+  const totalReviews = products.reduce((s, p) => s + (p.reviews || 0), 0);
+  const average = totalReviews
+    ? products.reduce((s, p) => s + (p.rating || 0) * (p.reviews || 0), 0) / totalReviews
+    : 0;
 
-        <div className="flex flex-wrap-reverse gap-4 justify-center">
-          {testimonialsImage.map((image, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.2 }}
-              className=" rounded flex flex-col items-center text-center"
-            >
-              <img
-                src={image}
-                alt="image"
-                className="rounded object-cover h-auto w-full"
-              />
-            </motion.div>
-          ))}
+  return (
+    <section id="testimonials" className="bg-cream">
+      <div className="container mx-auto px-4 md:px-6 lg:px-8 pt-8 sm:pt-14 flex flex-col gap-3 sm:gap-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl sm:text-3xl font-bold text-forest">কাস্টমাররা যা বলছেন</h2>
+            <p className="hidden sm:block text-muted mt-0.5">অর্ডারের পর আর Facebook এ পাওয়া আসল রিভিউ</p>
+          </div>
+          {totalReviews > 0 && (
+            <span className="sm:hidden flex items-center gap-1 text-[13px] text-muted">
+              <Star size={15} className="fill-[#D99A0B] text-[#D99A0B]" aria-hidden="true" />
+              <b className="text-ink">{average.toFixed(1)}</b> · {totalReviews}টি রিভিউ
+            </span>
+          )}
         </div>
 
-        {/* Review videos */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-wrap gap-4 justify-center max-w-[1200px] mx-auto mt-12"
-        >
-          {reviewVideos.map((url, index) => (
-            <div key={url} className="rounded-lg overflow-hidden">
-              <iframe
-                src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
-                  url
-                )}&show_text=false&width=500&height=600`}
-                width="100%"
-                height="400"
-                style={{ border: "none", overflow: "hidden" }}
-                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                allowFullScreen
-                loading="lazy"
-                title={`কাস্টমার রিভিউ ভিডিও ${index + 1}`}
-              ></iframe>
+        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          {/* Rating summary (tablet and desktop) */}
+          {totalReviews > 0 && (
+            <div className="hidden sm:flex bg-leaf rounded-[18px] px-6 py-7 flex-col items-start gap-2">
+              <span className="font-display text-[56px] leading-none font-bold text-forest">{average.toFixed(1)}</span>
+              <span role="img" aria-label={`৫ এর মধ্যে ${average.toFixed(1)}`}>
+                <Stars size={20} />
+              </span>
+              <span className="font-semibold text-ink">{totalReviews}টি রিভিউ থেকে</span>
+              <span className="text-sm text-[#4A4840]">আমাদের থেকে কিনেছেন? আপনার অভিজ্ঞতা জানান।</span>
+              {siteConfig.facebook && (
+                <a
+                  href={siteConfig.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-auto bg-forest hover:bg-forest-2 text-white font-semibold min-h-11 px-[18px] rounded-xl inline-flex items-center transition"
+                >
+                  Facebook এ রিভিউ দিন
+                </a>
+              )}
             </div>
+          )}
+
+          {reviews.map((r) => (
+            <figure
+              key={r.name}
+              className="flex-none w-[250px] sm:w-auto bg-white border border-line rounded-[14px] sm:rounded-[18px] p-3.5 sm:p-6 flex flex-col gap-2.5 sm:gap-3"
+            >
+              <span className="hidden sm:block" role="img" aria-label="৫ তারকা">
+                <Stars />
+              </span>
+              <blockquote className="text-sm sm:text-base leading-relaxed text-ink">“{r.text}”</blockquote>
+              <figcaption className="mt-auto flex items-center gap-2.5">
+                <span className="w-[34px] h-[34px] sm:w-10 sm:h-10 rounded-full bg-sand text-clay-dark text-[13px] sm:text-base font-bold flex items-center justify-center flex-none">
+                  {r.name.slice(0, 2)}
+                </span>
+                <span className="flex flex-col leading-tight">
+                  <span className="font-semibold text-[13px] sm:text-base text-forest">{r.name}</span>
+                  <span className="text-xs sm:text-[13px] text-muted">{r.place}</span>
+                </span>
+              </figcaption>
+            </figure>
           ))}
-        </motion.div>
+
+          <figure className="flex-none w-[200px] sm:w-auto bg-white border border-line rounded-[14px] sm:rounded-[18px] overflow-hidden flex flex-col">
+            <img
+              src={photoReview.image}
+              alt="Facebook এ ঘি নিয়ে কাস্টমারের পোস্ট"
+              loading="lazy"
+              className="w-full h-[150px] sm:h-[250px] object-cover object-top"
+            />
+            <figcaption className="px-3 sm:px-[18px] py-2 sm:py-3.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <span className="font-semibold text-forest">{photoReview.name}</span>
+              <span className="text-muted">{photoReview.source}</span>
+            </figcaption>
+          </figure>
+        </div>
       </div>
     </section>
   );

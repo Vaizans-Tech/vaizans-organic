@@ -25,18 +25,17 @@ export default function FloatingWhatsApp() {
     ? `আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি অর্ডার করতে চাই: ${pageUrl}`
     : "আসসালামু আলাইকুম, আমি অর্ডার করতে চাই।";
 
+  // Desktop only: on mobile WhatsApp is in the bottom bar or the product sticky bar
   return (
     <a
       href={whatsappLink(message)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp এ মেসেজ করুন"
-      className={`fixed right-4 bottom-4 md:right-6 md:bottom-6 z-40 items-center gap-2 rounded-full bg-[#146C3A] hover:bg-[#0F5A30] text-white font-semibold shadow-lg shadow-green-900/30 px-4 py-3 md:px-5 transition ${
-        isProductPage ? "hidden md:flex" : "flex"
-      }`}
+      className="fixed right-6 bottom-6 z-40 hidden md:flex items-center gap-2 rounded-full bg-[#146C3A] hover:bg-[#0F5A30] text-white font-semibold shadow-lg shadow-green-900/30 px-5 py-3 transition"
     >
       <FaWhatsapp className="text-2xl" />
-      <span className="hidden sm:inline">অর্ডার করতে মেসেজ দিন</span>
+      <span>অর্ডার করতে মেসেজ দিন</span>
     </a>
   );
 }

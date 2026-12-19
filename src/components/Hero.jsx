@@ -1,163 +1,119 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { ChevronRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { whatsappLink } from "@/lib/siteConfig";
-import { getDefaultVariant } from "@/lib/variants";
+import { getDefaultVariant, getVariants } from "@/lib/variants";
+import { useProducts } from "@/lib/useProducts";
+import { useSearch } from "@/context/SearchContext";
+import { taka } from "@/lib/delivery";
 
-// Products shown in the hero picker, in this order.
-// The first one is the main offer (patali gur).
-const showcase = [
-  { id: 11, name: "খেজুরের পাটালি গুড়", image: "/productsImages/gur-patali.webp" },
-  { id: 10, name: "খেজুরের ঝোলা গুড়", image: "/productsImages/gur-jhola.webp" },
-  { id: 12, name: "খেজুরের দানাদার গুড়", image: "/productsImages/gur-danadar.webp" },
-  { id: 2, name: "অর্গানিক খাঁটি ঘি", image: "/productsImages/ghee.webp" },
-  { id: 7, name: "লিচু ফুলের মধু", image: "/productsImages/lichu.webp" },
-];
+// Main offer (patali gur) and the two side banners. Prices come from the database.
+const MAIN = { id: 11, image: "/productsImages/gur-patali.webp", name: "খেজুরের পাটালি গুড়" };
+const GHEE = { id: 2, image: "/productsImages/ghee.webp" };
+const HONEY_IMAGE = "/productsImages/kalojira.webp";
 
-const AUTO_ADVANCE_MS = 5000;
+const lowestPrice = (list) => {
+  const prices = list.flatMap((p) => getVariants(p).map((v) => v.price)).filter(Boolean);
+  return prices.length ? Math.min(...prices) : null;
+};
 
 export default function Hero() {
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [prices, setPrices] = useState({}); // id -> { label, price }
+  const { products } = useProducts();
+  const { showCategory } = useSearch();
 
-  // Prices come from the database, so the hero never shows a stale price
-  useEffect(() => {
-    fetch("/api/products?status=available")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) return;
-        const map = {};
-        for (const p of data.products) {
-          const v = getDefaultVariant(p);
-          map[p.id] = { label: v.label, price: v.price };
-        }
-        setPrices(map);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(
-      () => setActive((i) => (i + 1) % showcase.length),
-      AUTO_ADVANCE_MS
-    );
-    return () => clearInterval(t);
-  }, [paused]);
-
-  const current = showcase[active];
-  const price = prices[current.id];
+  const main = products.find((p) => (p._id || p.id) === MAIN.id);
+  const mainVariant = main && getDefaultVariant(main);
+  const ghee = products.find((p) => (p._id || p.id) === GHEE.id);
+  const gheeFrom = ghee && lowestPrice([ghee]);
+  const honeyFrom = lowestPrice(products.filter((p) => p.category === "মধু"));
 
   return (
     <section id="home" className="bg-cream">
-      <div className="container mx-auto px-4 md:px-6 pt-6 pb-10 md:pt-12 md:pb-14 grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-        {/* Text */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col gap-5 md:gap-6 order-2 md:order-1"
-        >
-          <span className="self-start bg-sand text-clay-dark font-semibold text-sm px-3.5 py-1.5 rounded-full">
-            চুয়াডাঙ্গা থেকে সরাসরি · শীতের মৌসুম
-          </span>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] leading-[1.15] font-bold text-forest">
-            গাছির হাতে তৈরি
-            <br />
-            <span className="text-clay">খাঁটি খেজুরের গুড়</span>
-          </h1>
-          <p className="text-base md:text-lg leading-relaxed text-[#4A4840] max-w-[520px]">
-            ভোরের তাজা রস, মাটির চুলায় জ্বাল — কোনো চিনি বা কেমিক্যাল ছাড়া।
-            সরাসরি গাছিদের কাছ থেকে আপনার ঘরে।
-          </p>
-
-          {price && (
-            <div className="flex items-baseline gap-2.5 flex-wrap">
-              <span className="text-muted">{current.name}</span>
-              <span className="font-display text-3xl md:text-4xl font-bold text-forest">
-                ৳{price.price.toLocaleString("en-BD")}
-              </span>
-              <span className="text-muted">/ {price.label}</span>
-            </div>
-          )}
-
-          <div className="flex gap-3 flex-wrap">
-            <Link
-              href={`/pages/productDetails/${current.id}`}
-              className="bg-forest hover:bg-forest-2 text-white font-semibold text-base md:text-lg px-7 min-h-12 rounded-xl inline-flex items-center transition"
-            >
-              এখনই অর্ডার করুন
-            </Link>
-            <a
-              href={whatsappLink("আসসালামু আলাইকুম, আমি অর্ডার করতে চাই।")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-white border-2 border-wa text-wa font-semibold text-base md:text-lg px-5 min-h-12 rounded-xl inline-flex items-center gap-2.5 hover:bg-leaf transition"
-            >
-              <FaWhatsapp className="text-xl" />
-              WhatsApp এ অর্ডার
-            </a>
-          </div>
-        </motion.div>
-
-        {/* Product picker */}
-        <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="order-1 md:order-2"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-        >
-          <Link
-            href={`/pages/productDetails/${current.id}`}
-            className="block bg-sand rounded-3xl p-3 md:p-7"
-            aria-label={current.name}
-          >
-            <div className="relative w-full max-w-[260px] sm:max-w-[360px] md:max-w-[480px] mx-auto aspect-square rounded-2xl overflow-hidden">
-              {showcase.map((item, i) => (
-                <Image
-                  key={item.id}
-                  src={item.image}
-                  alt={item.name}
-                  fill
-                  sizes="(max-width: 768px) 90vw, 480px"
-                  priority={i === 0}
-                  className={`object-cover transition-opacity duration-500 ${
-                    i === active ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-              ))}
-            </div>
-          </Link>
-
-          <div className="flex gap-2.5 md:gap-3 justify-center mt-4">
-            {showcase.map((item, i) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActive(i);
-                  setPaused(true);
-                }}
-                aria-label={item.name}
-                aria-pressed={i === active}
-                className={`relative w-14 h-14 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden bg-white transition ${
-                  i === active
-                    ? "border-[3px] border-forest"
-                    : "border border-[#DDD5C4] opacity-80 hover:opacity-100"
-                }`}
+      <div className="container mx-auto px-4 md:px-6 lg:px-8 pt-4 md:pt-7 grid lg:grid-cols-3 gap-4 md:gap-5">
+        {/* Main banner */}
+        <div className="lg:col-span-2 bg-sand rounded-[18px] md:rounded-3xl p-4 sm:p-8 lg:p-10 flex items-center gap-3 sm:gap-6">
+          <div className="flex-1 flex flex-col gap-1.5 sm:gap-4 min-w-0">
+            <span className="self-start bg-white text-clay-dark font-semibold text-[11px] sm:text-[13px] px-2.5 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full">
+              <span className="sm:hidden">শীতের মৌসুম</span>
+              <span className="hidden sm:inline">চুয়াডাঙ্গা থেকে সরাসরি · শীতের মৌসুম</span>
+            </span>
+            <h1 className="font-display text-[21px] sm:text-4xl lg:text-5xl leading-[1.2] sm:leading-[1.15] font-bold text-forest">
+              গাছির হাতে তৈরি <span className="text-clay">খাঁটি খেজুরের গুড়</span>
+            </h1>
+            <p className="hidden sm:block text-base text-[#4A4840] max-w-[440px]">
+              ভোরের তাজা রস, মাটির চুলায় জ্বাল। কোনো চিনি বা কেমিক্যাল ছাড়া, সরাসরি গাছিদের কাছ থেকে আপনার ঘরে।
+            </p>
+            {mainVariant && (
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-[15px] sm:text-[34px] font-bold text-forest">
+                  {taka(mainVariant.price)}
+                </span>
+                <span className="text-[13px] sm:text-base text-muted">/ {mainVariant.label} পাটালি</span>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              <Link
+                href={`/pages/productDetails/${MAIN.id}`}
+                className="bg-forest hover:bg-forest-2 text-white font-semibold text-[13px] sm:text-base min-h-9 sm:min-h-[50px] px-3.5 sm:px-7 rounded-[10px] sm:rounded-xl inline-flex items-center transition"
               >
-                <Image src={item.image} alt="" fill sizes="72px" className="object-cover" />
-              </button>
-            ))}
+                এখনই কিনুন
+              </Link>
+              <a
+                href={whatsappLink("আসসালামু আলাইকুম, আমি খেজুরের গুড় অর্ডার করতে চাই।")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex bg-white border-2 border-wa text-wa font-semibold text-base min-h-[50px] px-5 rounded-xl items-center gap-2 hover:bg-leaf transition"
+              >
+                <FaWhatsapp className="text-xl" />
+                WhatsApp এ অর্ডার
+              </a>
+            </div>
           </div>
-        </motion.div>
+          <Link
+            href={`/pages/productDetails/${MAIN.id}`}
+            className="flex-none w-32 sm:w-auto sm:flex-1 sm:max-w-[360px] aspect-square rounded-[14px] sm:rounded-[20px] overflow-hidden bg-white"
+            aria-label={MAIN.name}
+          >
+            <img src={MAIN.image} alt={MAIN.name} fetchPriority="high" className="w-full h-full object-cover" />
+          </Link>
+        </div>
+
+        {/* Side banners */}
+        <div className="hidden sm:grid grid-cols-2 lg:grid-cols-1 gap-4 md:gap-5">
+          <Link
+            href={`/pages/productDetails/${GHEE.id}`}
+            className="bg-leaf rounded-3xl p-6 flex items-center gap-4 min-h-[190px]"
+          >
+            <span className="flex-1 flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-clay">পাবনা থেকে সরাসরি</span>
+              <span className="font-display text-[22px] leading-tight font-bold text-forest">খাঁটি গাওয়া ঘি</span>
+              {gheeFrom && <span className="text-sm text-muted">{taka(gheeFrom)} থেকে শুরু</span>}
+              <span className="text-sm font-semibold text-forest flex items-center gap-1">
+                কিনুন <ChevronRight size={16} />
+              </span>
+            </span>
+            <img src={GHEE.image} alt="গাওয়া ঘি" className="w-[120px] h-[120px] rounded-2xl object-cover" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => showCategory("মধু")}
+            className="bg-wheat rounded-3xl p-6 flex items-center gap-4 min-h-[190px] text-left"
+          >
+            <span className="flex-1 flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-clay-dark">সরাসরি চাক থেকে</span>
+              <span className="font-display text-[22px] leading-tight font-bold text-bark">ফুলের খাঁটি মধু</span>
+              <span className="text-sm text-bark">
+                লিচু · কালোজিরা · সরিষা{honeyFrom ? ` · ${taka(honeyFrom)} থেকে` : ""}
+              </span>
+              <span className="text-sm font-semibold text-bark flex items-center gap-1">
+                কিনুন <ChevronRight size={16} />
+              </span>
+            </span>
+            <img src={HONEY_IMAGE} alt="ফুলের মধু" className="w-[120px] h-[120px] rounded-2xl object-cover" />
+          </button>
+        </div>
       </div>
     </section>
   );

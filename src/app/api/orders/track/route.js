@@ -41,6 +41,7 @@ export async function GET(request) {
         status: order.status,
         orderDate: order.orderDate,
         totalAmount: order.totalAmount,
+        deliveryCharge: order.deliveryCharge,
         items: order.items.map((i) => ({
           name: i.name,
           variant: i.variant,

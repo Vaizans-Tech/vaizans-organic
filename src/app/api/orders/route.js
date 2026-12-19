@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { serializeOrder } from "@/lib/prisma";
 import { getDefaultVariant, priceForVariant } from "@/lib/variants";
+import { deliveryCharge, zoneForDistrict } from "@/lib/delivery";
 
 // Generate unique order number
 function generateOrderNumber() {
@@ -139,8 +140,14 @@ export async function POST(request) {
         variant,
       });
     }
-    const serverTotalAmount = pricedItems.reduce((sum, i) => sum + i.total, 0);
+    const subtotal = pricedItems.reduce((sum, i) => sum + i.total, 0);
     const serverTotalItems = pricedItems.reduce((sum, i) => sum + i.quantity, 0);
+    // Delivery charge comes from the district, never from the client
+    const serverDeliveryCharge = deliveryCharge(
+      subtotal,
+      zoneForDistrict(customerInfo.district)
+    );
+    const serverTotalAmount = subtotal + serverDeliveryCharge;
 
     // Create order with its items in one transaction
     const order = await prisma.order.create({
@@ -155,6 +162,7 @@ export async function POST(request) {
         postalCode: customerInfo.postalCode || "",
         deliveryInstructions: customerInfo.deliveryInstructions || "",
         totalAmount: serverTotalAmount,
+        deliveryCharge: serverDeliveryCharge,
         totalItems: serverTotalItems,
         paymentMethod,
         status: "pending",

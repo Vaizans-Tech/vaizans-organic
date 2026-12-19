@@ -1,29 +1,27 @@
 import Hero from "@/components/Hero";
-import HomeSearch from "@/components/HomeSearch";
 import TrustStrip from "@/components/TrustStrip";
-import TrackOrderBand from "@/components/TrackOrderBand";
-import { SearchProvider } from "@/context/SearchContext";
-import AboutSection from "@/sections/AboutSection";
-import ContactSection from "@/sections/ContactSection";
+import CategoryTiles, { MobileQuickBar } from "@/components/CategoryShowcase";
+import { BestSellers, WinterSpecial } from "@/sections/ProductRows";
 import ProductsSection from "@/sections/ProductsSection";
 import TestimonialsSection from "@/sections/TestimonialsSection";
+import AboutSection from "@/sections/AboutSection";
 import VideoSection from "@/sections/VideoSection";
 
-
+// Products first, then reviews, our story and videos.
+// Search and the category menu live in the header (Navbar).
 export default function Home() {
   return (
-    <SearchProvider>
-      <div>
-        <HomeSearch />
-        <Hero />
-        <TrustStrip />
-        <ProductsSection />
-        <AboutSection />
-        <VideoSection/>
-        <TestimonialsSection />
-        <TrackOrderBand />
-        <ContactSection />
-      </div>
-    </SearchProvider>
+    <main className="bg-cream">
+      <MobileQuickBar />
+      <Hero />
+      <TrustStrip />
+      <CategoryTiles />
+      <BestSellers />
+      <WinterSpecial />
+      <ProductsSection />
+      <TestimonialsSection />
+      <AboutSection />
+      <VideoSection />
+    </main>
   );
 }

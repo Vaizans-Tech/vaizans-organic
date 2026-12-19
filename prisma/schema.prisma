@@ -80,7 +80,9 @@ model Order {
   district             String
   postalCode           String      @default("")
   deliveryInstructions String      @default("")
+  // Includes deliveryCharge
   totalAmount          Float
+  deliveryCharge       Float       @default(0)
   totalItems           Int
   paymentMethod        String      @default("cash_on_delivery")
   status               OrderStatus @default(pending)

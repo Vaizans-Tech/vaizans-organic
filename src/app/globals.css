@@ -27,44 +27,28 @@
   --color-wa: #146C3A;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #ffffff;
-    --foreground: #ededed;
-  }
-}
-
-/* Hide scrollbars for all elements */
-* {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
-}
-
-*::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
-
-html {
-  overflow-y: scroll; /* Keep scroll functionality but hide scrollbar */
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
-}
-
-html::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
+/* The site is light-only: dark mode used to turn the text light grey on a
+   white page, so no dark override here. */
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-bengali), "Noto Sans Bengali", Helvetica, Arial, sans-serif;
-  overflow-y: scroll; /* Keep scroll functionality but hide scrollbar */
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
 }
 
-body::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+/* Anchor links (/#products ...) stop below the sticky header */
+html {
+  scroll-padding-top: 136px;
+}
+
+/* Hide the scrollbar only on horizontal chip / card rows */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 nav {

@@ -237,6 +237,17 @@ export default function OrderDetailModal({
                       {order.totalItems}
                     </span>
                   </div>
+                  {/* Older orders were stored without a delivery charge */}
+                  {order.deliveryCharge > 0 && (
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-lg font-semibold text-gray-700">
+                        Delivery Charge (included):
+                      </span>
+                      <span className="text-lg font-bold text-gray-900">
+                        ৳ {order.deliveryCharge.toLocaleString("en-BD")}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between pt-4 border-t-2 border-green-300">
                     <span className="text-2xl font-bold text-gray-900">
                       Total Amount:

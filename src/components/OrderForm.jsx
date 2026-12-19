@@ -16,9 +16,17 @@ import {
 import { useCart } from "@/context/CartContext";
 import toast from "react-hot-toast";
 import { searchCities, searchDistricts } from "@/data/bdLocations";
+import { deliveryCharge, taka, zoneForDistrict } from "@/lib/delivery";
 
 export default function OrderForm({ isOpen, onClose }) {
-  const { cartItems, getTotalPrice, getTotalItems, clearCart } = useCart();
+  const {
+    cartItems,
+    getTotalPrice,
+    getTotalItems,
+    clearCart,
+    deliveryZone,
+    setDeliveryZone,
+  } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
@@ -35,6 +43,11 @@ export default function OrderForm({ isOpen, onClose }) {
   });
 
   const [errors, setErrors] = useState({});
+
+  // The server charges by district; until one is chosen use the cart's choice
+  const subtotal = getTotalPrice();
+  const zone = formData.district ? zoneForDistrict(formData.district) : deliveryZone;
+  const charge = deliveryCharge(subtotal, zone);
   const [showCitySuggestions, setShowCitySuggestions] = useState(false);
   const [showDistrictSuggestions, setShowDistrictSuggestions] = useState(false);
   const [citySuggestions, setCitySuggestions] = useState([]);
@@ -127,6 +140,8 @@ export default function OrderForm({ isOpen, onClose }) {
       ...prev,
       district: district,
     }));
+    // Keep the cart's delivery area in step with the chosen district
+    setDeliveryZone(zoneForDistrict(district));
     setShowDistrictSuggestions(false);
     // Clear district error
     if (errors.district) {
@@ -170,7 +185,7 @@ export default function OrderForm({ isOpen, onClose }) {
     }
 
     if (cartItems.length === 0) {
-      toast.error("Your cart is empty!", {
+      toast.error("আপনার কার্ট খালি", {
         icon: "🛒",
       });
       return;
@@ -210,7 +225,7 @@ export default function OrderForm({ isOpen, onClose }) {
           deliveryInstructions: formData.deliveryInstructions || "",
         },
         items: orderItems,
-        totalAmount: getTotalPrice(),
+        totalAmount: subtotal + charge,
         totalItems: getTotalItems(),
         paymentMethod: "cash_on_delivery",
       };
@@ -229,7 +244,7 @@ export default function OrderForm({ isOpen, onClose }) {
         setOrderNumber(data.order.orderNumber);
         setShowConfirmation(true);
         clearCart();
-        toast.success("Order placed successfully!", {
+        toast.success("অর্ডার সফল হয়েছে!", {
           icon: "✅",
         });
         // Reset form
@@ -245,14 +260,14 @@ export default function OrderForm({ isOpen, onClose }) {
         });
       } else {
         console.error("Order creation error:", data);
-        toast.error(`Error placing order: ${data.error || "Unknown error"}`, {
+        toast.error(`অর্ডার করা যায়নি: ${data.error || "আবার চেষ্টা করুন"}`, {
           icon: "❌",
         });
       }
     } catch (error) {
       console.error("Error submitting order:", error);
       toast.error(
-        `Error placing order: ${error.message || "Please try again."}`,
+        "অর্ডার করা যায়নি, ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন",
         {
           icon: "❌",
         },
@@ -295,7 +310,7 @@ export default function OrderForm({ isOpen, onClose }) {
             >
               <div className="bg-white rounded-none sm:rounded-2xl shadow-2xl w-full h-full sm:h-auto sm:max-w-2xl sm:max-h-[90vh] overflow-y-auto flex flex-col">
                 {/* Header */}
-                <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-4 sm:p-6 flex items-center justify-between sticky top-0 z-10">
+                <div className="bg-forest text-white p-4 sm:p-6 flex items-center justify-between sticky top-0 z-10">
                   <h2 className="text-xl sm:text-2xl font-bold">অর্ডার ফর্ম</h2>
                   <button
                     onClick={handleClose}
@@ -329,7 +344,7 @@ export default function OrderForm({ isOpen, onClose }) {
                           name="fullName"
                           value={formData.fullName}
                           onChange={handleChange}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400 ${
+                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
                             errors.fullName
                               ? "border-red-500"
                               : "border-gray-300"
@@ -354,7 +369,7 @@ export default function OrderForm({ isOpen, onClose }) {
                           name="phone"
                           value={formData.phone}
                           onChange={handleChange}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400 ${
+                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
                             errors.phone ? "border-red-500" : "border-gray-300"
                           }`}
                           placeholder="01XXXXXXXXX"
@@ -377,7 +392,7 @@ export default function OrderForm({ isOpen, onClose }) {
                           name="email"
                           value={formData.email}
                           onChange={handleChange}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400"
+                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
                           placeholder="example@email.com"
                           disabled={isSubmitting}
                         />
@@ -403,7 +418,7 @@ export default function OrderForm({ isOpen, onClose }) {
                           value={formData.address}
                           onChange={handleChange}
                           rows={3}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400 ${
+                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
                             errors.address
                               ? "border-red-500"
                               : "border-gray-300"
@@ -435,7 +450,7 @@ export default function OrderForm({ isOpen, onClose }) {
                                 setCitySuggestions(suggestions);
                                 setShowCitySuggestions(true);
                               }}
-                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400 ${
+                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
                                 errors.city
                                   ? "border-red-500"
                                   : "border-gray-300"
@@ -465,7 +480,7 @@ export default function OrderForm({ isOpen, onClose }) {
                                   <div
                                     key={city}
                                     onClick={() => handleCitySelect(city)}
-                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-green-50 cursor-pointer text-sm sm:text-base text-gray-900 transition"
+                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-leaf cursor-pointer text-sm sm:text-base text-gray-900 transition"
                                   >
                                     {city}
                                   </div>
@@ -493,7 +508,7 @@ export default function OrderForm({ isOpen, onClose }) {
                                 setDistrictSuggestions(suggestions);
                                 setShowDistrictSuggestions(true);
                               }}
-                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400 ${
+                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
                                 errors.district
                                   ? "border-red-500"
                                   : "border-gray-300"
@@ -529,7 +544,7 @@ export default function OrderForm({ isOpen, onClose }) {
                                     onClick={() =>
                                       handleDistrictSelect(district)
                                     }
-                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-green-50 cursor-pointer text-sm sm:text-base text-gray-900 transition"
+                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-leaf cursor-pointer text-sm sm:text-base text-gray-900 transition"
                                   >
                                     {district}
                                   </div>
@@ -548,7 +563,7 @@ export default function OrderForm({ isOpen, onClose }) {
                             name="postalCode"
                             value={formData.postalCode}
                             onChange={handleChange}
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400"
+                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
                             placeholder="1200"
                             disabled={isSubmitting}
                           />
@@ -566,7 +581,7 @@ export default function OrderForm({ isOpen, onClose }) {
                           value={formData.deliveryInstructions}
                           onChange={handleChange}
                           rows={2}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 placeholder:text-gray-400"
+                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
                           placeholder="বিশেষ নির্দেশনা (যদি থাকে)"
                           disabled={isSubmitting}
                         />
@@ -575,26 +590,31 @@ export default function OrderForm({ isOpen, onClose }) {
                   </div>
 
                   {/* Order Summary */}
-                  <div className="bg-gray-50 rounded-xl p-3 sm:p-4 border-2 border-gray-200">
-                    <h3 className="text-sm sm:text-base font-bold text-gray-900 mb-2 sm:mb-3">
+                  <div className="bg-cream rounded-xl p-3 sm:p-4 border border-line">
+                    <h3 className="text-sm sm:text-base font-bold text-forest mb-2 sm:mb-3">
                       অর্ডার সারাংশ
                     </h3>
-                    <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="space-y-2 text-sm text-ink">
                       <div className="flex justify-between">
-                        <span>মোট পণ্য:</span>
-                        <span className="font-semibold">
-                          {getTotalItems()} টি
+                        <span>পণ্য ({getTotalItems()}টি):</span>
+                        <span className="font-semibold">{taka(subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>
+                          ডেলিভারি চার্জ ({zone === "inside" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে"}):
                         </span>
+                        <span className="font-semibold">{charge === 0 ? "ফ্রি" : taka(charge)}</span>
                       </div>
-                      <div className="flex justify-between text-base sm:text-lg font-bold text-green-600">
-                        <span>মোট মূল্য:</span>
-                        <span>৳ {getTotalPrice().toLocaleString("en-BD")}</span>
-                      </div>
-                      <div className="pt-2 border-t border-gray-300">
-                        <p className="text-xs text-gray-600">
-                          💰 পেমেন্ট: ক্যাশ অন ডেলিভারি
+                      {!formData.district && (
+                        <p className="text-xs text-muted">
+                          জেলা বেছে নিলে ডেলিভারি চার্জ ঠিক হবে
                         </p>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-line text-base sm:text-lg font-bold text-forest">
+                        <span>সর্বমোট:</span>
+                        <span>{taka(subtotal + charge)}</span>
                       </div>
+                      <p className="text-xs text-muted">পেমেন্ট: ক্যাশ অন ডেলিভারি</p>
                     </div>
                   </div>
 
@@ -602,7 +622,7 @@ export default function OrderForm({ isOpen, onClose }) {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 disabled:from-gray-400 disabled:to-gray-500 text-white font-bold md:py-3 py-1.5 md:px-5 px-3 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl disabled:cursor-not-allowed active:scale-95 text-sm sm:text-base touch-manipulation"
+                    className="bg-forest hover:bg-forest-2 disabled:bg-gray-400 text-white font-bold w-full h-12 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl disabled:cursor-not-allowed active:scale-95 text-sm sm:text-base touch-manipulation"
                   >
                     {isSubmitting
                       ? "অর্ডার জমা দেওয়া হচ্ছে..."
@@ -632,8 +652,8 @@ export default function OrderForm({ isOpen, onClose }) {
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
             >
               <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center">
-                <div className="bg-green-100 rounded-full w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center mx-auto mb-4">
-                  <Check size={32} className="sm:w-10 sm:h-10 text-green-600" />
+                <div className="bg-leaf rounded-full w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center mx-auto mb-4">
+                  <Check size={32} className="sm:w-10 sm:h-10 text-forest" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
                   অর্ডার সফল হয়েছে!
@@ -641,16 +661,16 @@ export default function OrderForm({ isOpen, onClose }) {
                 <p className="text-sm sm:text-base text-gray-600 mb-4">
                   আপনার অর্ডার সফলভাবে জমা দেওয়া হয়েছে
                 </p>
-                <div className="bg-green-50 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+                <div className="bg-leaf rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                   <p className="text-xs sm:text-sm text-gray-600 mb-1">
                     অর্ডার নম্বর
                   </p>
-                  <p className="text-lg sm:text-xl font-bold text-green-600 break-all">
+                  <p className="text-lg sm:text-xl font-bold text-forest break-all">
                     {orderNumber}
                   </p>
                   <p className="text-xs text-gray-500 mt-2">
                     নম্বরটি সেভ করে রাখুন — এটা আর মোবাইল নম্বর দিয়ে{" "}
-                    <a href="/track-order" className="text-green-700 underline font-medium">
+                    <a href="/track-order" className="text-forest underline font-medium">
                       অর্ডার ট্র্যাক
                     </a>{" "}
                     করতে পারবেন
@@ -664,7 +684,7 @@ export default function OrderForm({ isOpen, onClose }) {
                     setShowConfirmation(false);
                     handleClose();
                   }}
-                  className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-bold py-3 sm:py-3.5 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl active:scale-95 text-sm sm:text-base touch-manipulation"
+                  className="w-full bg-forest hover:bg-forest-2 text-white font-bold py-3 sm:py-3.5 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl active:scale-95 text-sm sm:text-base touch-manipulation"
                 >
                   ঠিক আছে
                 </button>

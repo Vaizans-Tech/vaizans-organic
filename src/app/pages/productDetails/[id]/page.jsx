@@ -1,757 +1,525 @@
 "use client";
 import {
+  Banknote,
+  ChevronDown,
   Heart,
   Minus,
+  Package,
   Plus,
   Share2,
   ShoppingCart,
-  Package,
+  Star,
   Truck,
-  Shield,
-  ArrowLeft,
-  Check,
 } from "lucide-react";
-import Image from "next/image";
 import { useParams } from "next/navigation";
-import React, { useState, useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
-import { FaStar, FaStarHalfAlt, FaRegStar } from "react-icons/fa";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { useCart } from "@/context/CartContext";
 import toast from "react-hot-toast";
+import { FaWhatsapp } from "react-icons/fa";
+import { useCart } from "@/context/CartContext";
 import Loader from "@/components/Loader";
 import ProductCard from "@/components/ProductCard";
-import { whatsappLink } from "@/lib/siteConfig";
+import { siteConfig, whatsappLink } from "@/lib/siteConfig";
 import { getDefaultVariant, getVariants } from "@/lib/variants";
-import { FaWhatsapp } from "react-icons/fa";
+import { CATEGORY_LABELS, isOnSale, useProducts } from "@/lib/useProducts";
+import { useWishlist } from "@/lib/useWishlist";
+import { DELIVERY, taka } from "@/lib/delivery";
+
+// One collapsible row of product information
+function Accordion({ title, open, onToggle, children }) {
+  return (
+    <div className="border-b border-line last:border-b-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left text-[15px] font-semibold text-forest"
+      >
+        {title}
+        <ChevronDown size={18} className={`flex-none transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="px-4 pb-4 text-[#4A4840] leading-relaxed">{children}</div>}
+    </div>
+  );
+}
 
 const ProductDetails = () => {
-  // All hooks must be called at the top, before any conditional returns
-  const [quantity, setQuantity] = useState(1);
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(0);
+  const { id } = useParams();
+  const { addToCart } = useCart();
+  const { products } = useProducts();
+  const wishlist = useWishlist();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { id } = useParams();
-  const { addToCart, setIsCartOpen } = useCart();
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [quantity, setQuantity] = useState(1);
   const [selectedLabel, setSelectedLabel] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [openSection, setOpenSection] = useState(0);
+  const [pageUrl, setPageUrl] = useState("");
+  const galleryRef = useRef(null);
 
   useEffect(() => {
-    fetchProduct();
+    setPageUrl(window.location.href);
   }, [id]);
 
-  // Load other available products from the same category
   useEffect(() => {
-    if (!product?.category) return;
-    const currentId = String(product._id || product.id);
-    fetch(
-      `/api/products?status=available&category=${encodeURIComponent(
-        product.category
-      )}`
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) return;
-        setRelatedProducts(
-          data.products
-            .filter((p) => String(p._id || p.id) !== currentId)
-            .slice(0, 4)
-        );
-      })
-      .catch(() => setRelatedProducts([]));
-  }, [product]);
-
-  // Product images (using images array if available, otherwise use main image)
-  const productImages = useMemo(() => {
-    if (!product) return [];
-    if (
-      product.images &&
-      Array.isArray(product.images) &&
-      product.images.length > 0
-    ) {
-      return product.images;
-    }
-    if (product.image) {
-      return [product.image];
-    }
-    return [];
-  }, [product]);
-
-  // Reset selected image when product images change
-  useEffect(() => {
-    if (productImages.length > 0 && selectedImage >= productImages.length) {
-      setSelectedImage(0);
-    }
-  }, [productImages, selectedImage]);
-
-  const fetchProduct = async () => {
     if (!id) {
       setLoading(false);
-      setProduct(null);
       return;
     }
+    let alive = true;
+    setLoading(true);
+    fetch(`/api/products/${id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!alive) return;
+        if (data.success && data.product) {
+          setProduct({ ...data.product, id: data.product.id || data.product._id });
+        } else {
+          setProduct(null);
+        }
+      })
+      .catch(() => alive && setProduct(null))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/products/${id}`);
+  const productImages = useMemo(() => {
+    if (!product) return [];
+    if (Array.isArray(product.images) && product.images.length > 0) return product.images;
+    return product.image ? [product.image] : [];
+  }, [product]);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+  // Same category first, then the rest
+  const related = useMemo(() => {
+    if (!product) return [];
+    const others = products.filter((p) => String(p._id || p.id) !== String(product.id));
+    return [
+      ...others.filter((p) => p.category === product.category),
+      ...others.filter((p) => p.category !== product.category),
+    ].slice(0, 4);
+  }, [products, product]);
 
-      const data = await response.json();
-
-      if (data.success && data.product) {
-        // Ensure all product data is properly set
-        setProduct({
-          ...data.product,
-          // Ensure id is available (use _id if id doesn't exist)
-          id: data.product.id || data.product._id,
-        });
-      } else {
-        console.error("Product not found:", data.error || "Unknown error");
-        setProduct(null);
-        toast.error(data.error || "Product not found", {
-          icon: "❌",
-        });
-      }
-    } catch (error) {
-      console.error("Error fetching product:", error);
-      setProduct(null);
-      toast.error("Failed to load product details. Please try again.", {
-        icon: "❌",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Loading state
   if (loading) {
     return (
-      <main className="min-h-screen bg-white flex items-center justify-center pt-36">
-        <Loader text="Loading product..." />
+      <main className="min-h-[60vh] bg-cream flex items-center justify-center">
+        <Loader text="পণ্য লোড হচ্ছে..." />
       </main>
     );
   }
 
-  // If product not found
   if (!product) {
     return (
-      <main className="min-h-screen bg-white flex items-center justify-center pt-36">
+      <main className="min-h-[60vh] bg-cream flex items-center justify-center px-4">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            Product Not Found
-          </h1>
-          <Link
-            href="/"
-            className="text-green-600 hover:text-green-700 font-semibold"
-          >
-            ← Back to Home
+          <h1 className="font-display text-2xl font-bold text-forest mb-3">পণ্যটি পাওয়া যায়নি</h1>
+          <Link href="/#products" className="text-forest font-semibold underline">
+            সব পণ্য দেখুন
           </Link>
         </div>
       </main>
     );
   }
 
-  // Weights and their prices; the default is the one sold at the front price
   const variants = getVariants(product);
-  const selectedVariant =
-    variants.find((v) => v.label === selectedLabel) ||
-    getDefaultVariant(product);
-  const isDefaultVariant =
-    selectedVariant.label === getDefaultVariant(product).label;
-
-  const unitPrice = selectedVariant.price;
-  const totalPrice = unitPrice * quantity;
-  // Show the crossed-out main price only for the default weight
-  const mainPrice = isDefaultVariant
-    ? product.mainPrice || unitPrice
-    : unitPrice;
-  const discountPrice =
-    isDefaultVariant && product.discountPrice ? product.discountPrice : null;
-
-  // Calculate discount percentage
-  const discountPercentage =
-    discountPrice && mainPrice > discountPrice
-      ? Math.round(((mainPrice - discountPrice) / mainPrice) * 100)
-      : 0;
-
-  const decreaseQuantity = () => {
-    if (quantity > 1) setQuantity(quantity - 1);
-  };
-
-  const increaseQuantity = () => {
-    setQuantity(quantity + 1);
-  };
-
-  const handleAddToCart = () => {
-    addToCart(product, selectedVariant.label, quantity, selectedVariant.price);
-  };
-
-  const handleBuyNow = () => {
-    handleAddToCart();
-    setIsCartOpen(true);
-  };
+  const defaultVariant = getDefaultVariant(product);
+  const selected = variants.find((v) => v.label === selectedLabel) || defaultVariant;
+  const isDefault = selected.label === defaultVariant.label;
+  const sale = isDefault && isOnSale(product);
+  const discountPercent = sale
+    ? Math.round(((product.mainPrice - product.discountPrice) / product.mainPrice) * 100)
+    : 0;
+  const total = selected.price * quantity;
+  const isAvailable = product.status === "available";
+  const saved = wishlist.has(product.id);
+  const categoryLabel = CATEGORY_LABELS[product.category] || product.category;
 
   const whatsappOrderUrl = whatsappLink(
-    `আসসালামু আলাইকুম, আমি অর্ডার করতে চাই:\n${product.name} (${selectedVariant.label}) × ${quantity}\nদাম: ৳${totalPrice.toLocaleString(
-      "en-BD"
-    )}\n${typeof window !== "undefined" ? window.location.href : ""}`
+    `আসসালামু আলাইকুম, আমি অর্ডার করতে চাই:\n${product.name} (${selected.label}) × ${quantity}\nদাম: ${taka(total)}\n${pageUrl}`
   );
-  const isAvailable = product.status === "available";
-  const handleWishlist = () => {
-    setIsWishlisted(!isWishlisted);
-    toast.success(
-      !isWishlisted ? "Added to wishlist!" : "Removed from wishlist!",
-      {
-        icon: !isWishlisted ? "❤️" : "💔",
-      }
-    );
-  };
+
+  const handleAddToCart = () => addToCart(product, selected.label, quantity, selected.price);
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: product.name,
-          text: product.description,
-          url: window.location.href,
-        });
-      } catch (err) {
-        // User cancelled or error occurred - silently handle
+        await navigator.share({ title: product.name, text: product.description, url: window.location.href });
+      } catch {
+        // cancelled
       }
     } else {
-      // Fallback: Copy to clipboard
       navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied to clipboard!", {
-        icon: "📋",
-      });
+      toast.success("লিংক কপি হয়েছে");
     }
   };
 
-  const renderStars = () => {
-    const stars = [];
-    const rating = product.rating || 0;
-    for (let i = 1; i <= 5; i++) {
-      if (i <= Math.floor(rating)) {
-        stars.push(<FaStar key={i} className="text-yellow-400" />);
-      } else if (i - rating < 1) {
-        stars.push(<FaStarHalfAlt key={i} className="text-yellow-400" />);
-      } else {
-        stars.push(<FaRegStar key={i} className="text-yellow-400" />);
-      }
-    }
-    return stars;
+  // Track the visible photo while swiping on phones
+  const onGalleryScroll = () => {
+    const el = galleryRef.current;
+    if (!el) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== selectedImage) setSelectedImage(i);
   };
+
+  const showImage = (i) => {
+    setSelectedImage(i);
+    const el = galleryRef.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
+
+  const sections = [
+    {
+      title: "বিবরণ",
+      body: (
+        <>
+          <p>{product.description}</p>
+          {product.detailedDescription && <p className="mt-2">{product.detailedDescription}</p>}
+        </>
+      ),
+    },
+    Array.isArray(product.benefits) &&
+      product.benefits.length > 0 && {
+        title: "উপকারিতা",
+        body: (
+          <ul className="list-disc pl-5 flex flex-col gap-1">
+            {product.benefits.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        ),
+      },
+    (product.ingredients || product.storage || product.shelfLife) && {
+      title: "উপাদান, সংরক্ষণ ও মেয়াদ",
+      body: (
+        <div className="flex flex-col gap-1">
+          {product.ingredients && (
+            <span>
+              <b>উপাদান:</b> {product.ingredients}
+            </span>
+          )}
+          {product.storage && (
+            <span>
+              <b>সংরক্ষণ:</b> {product.storage}
+            </span>
+          )}
+          {product.shelfLife && (
+            <span>
+              <b>মেয়াদ:</b> {product.shelfLife}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: "ডেলিভারি তথ্য",
+      body: (
+        <ul className="list-disc pl-5 flex flex-col gap-1">
+          <li>
+            ঢাকার ভেতরে {taka(DELIVERY.inside)}, ঢাকার বাইরে {taka(DELIVERY.outside)}
+          </li>
+          <li>{taka(DELIVERY.freeThreshold)} বা তার বেশি অর্ডারে ঢাকায় ফ্রি ডেলিভারি</li>
+          <li>ক্যাশ অন ডেলিভারি: পণ্য হাতে পেয়ে টাকা দিন</li>
+        </ul>
+      ),
+    },
+  ].filter(Boolean);
+
+  const qtyStepper = (size) => (
+    <div className={`flex items-center border border-[#DDD5C4] rounded-[14px] bg-white ${size}`}>
+      <button
+        type="button"
+        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+        disabled={quantity <= 1}
+        aria-label="কমান"
+        className="w-10 h-full flex items-center justify-center text-forest disabled:opacity-40"
+      >
+        <Minus size={16} strokeWidth={2.4} />
+      </button>
+      <span className="min-w-[22px] text-center font-bold text-base" aria-live="polite">
+        {quantity}
+      </span>
+      <button
+        type="button"
+        onClick={() => setQuantity((q) => Math.min(100, q + 1))}
+        aria-label="বাড়ান"
+        className="w-10 h-full flex items-center justify-center text-forest"
+      >
+        <Plus size={16} strokeWidth={2.4} />
+      </button>
+    </div>
+  );
 
   return (
-    <main className="min-h-screen bg-cream pb-28 md:pb-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-32 md:pt-40">
-        {/* Breadcrumb */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="mb-6 flex items-center gap-2 text-sm text-gray-600"
-        >
-          <Link
-            href="/"
-            className="hover:text-green-600 transition flex items-center gap-1"
-          >
-            <ArrowLeft size={16} />
-            হোম
-          </Link>
-          <span>/</span>
-          <Link href="/#products" className="hover:text-green-600 transition">
-            পণ্য
-          </Link>
-          <span>/</span>
-          <span className="text-gray-900 font-medium">{product.name}</span>
-        </motion.div>
+    <main className="bg-cream pb-28 md:pb-16">
+      <div className="max-w-7xl mx-auto md:px-6 lg:px-8 md:pt-6">
+        {/* Breadcrumb (desktop) */}
+        <nav aria-label="ব্রেডক্রাম্ব" className="hidden md:flex items-center gap-2 text-sm text-muted mb-5">
+          <Link href="/" className="hover:text-forest">হোম</Link>
+          <span aria-hidden="true">›</span>
+          <Link href="/#products" className="hover:text-forest">{categoryLabel}</Link>
+          <span aria-hidden="true">›</span>
+          <span className="text-ink">{product.name}</span>
+        </nav>
 
-        {/* Product Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Left: Product Images */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
-            className="space-y-4"
-          >
-            {/* Main Image */}
-            <div className="relative w-full aspect-square bg-white rounded-2xl shadow-lg overflow-hidden group">
-              {productImages.length > 0 ? (
-                <>
-                  <img
-                    src={productImages[selectedImage] || productImages[0]}
-                    alt={product.name}
-                    className="w-full h-full object-contain p-4 transition-transform duration-300 group-hover:scale-105"
-                    fetchPriority="high"
-                  />
-                  {/* Image Navigation Arrows - Only show if multiple images */}
-                  {productImages.length > 1 && (
-                    <>
-                      <button
-                        onClick={() =>
-                          setSelectedImage(
-                            selectedImage > 0
-                              ? selectedImage - 1
-                              : productImages.length - 1
-                          )
-                        }
-                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-700 p-2 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                        aria-label="Previous image"
-                      >
-                        <ArrowLeft size={20} />
-                      </button>
-                      <button
-                        onClick={() =>
-                          setSelectedImage(
-                            selectedImage < productImages.length - 1
-                              ? selectedImage + 1
-                              : 0
-                          )
-                        }
-                        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-700 p-2 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 rotate-180"
-                        aria-label="Next image"
-                      >
-                        <ArrowLeft size={20} />
-                      </button>
-                      {/* Image Counter */}
-                      <div className="absolute bottom-4 right-4 bg-black/70 text-white px-3 py-1 rounded-full text-sm font-medium z-10">
-                        {selectedImage + 1} / {productImages.length}
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-gray-400">
-                  <Package size={64} />
-                </div>
-              )}
-              {/* Status Badge */}
-              <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                <span
-                  className={`inline-block px-4 py-2 rounded-full text-sm font-semibold shadow-md ${
-                    product.status === "available"
-                      ? "bg-green-500 text-white"
-                      : "bg-yellow-400 text-green-900"
-                  }`}
-                >
-                  {product.status === "available"
-                    ? "স্টকে আছে"
-                    : product.comingSoon || "আসছে"}
-                </span>
-                {product.featured && (
-                  <span className="inline-block px-4 py-2 rounded-full text-sm font-semibold shadow-md bg-gradient-to-r from-purple-500 to-pink-500 text-white">
-                    জনপ্রিয়
-                  </span>
+        <div className="grid md:grid-cols-2 gap-0 md:gap-10 lg:gap-14 items-start">
+          {/* Gallery */}
+          <div className="md:sticky md:top-36 flex flex-col gap-3">
+            <div className="relative bg-[#F6F1E6] md:rounded-3xl overflow-hidden">
+              <div
+                ref={galleryRef}
+                onScroll={onGalleryScroll}
+                className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar aspect-[390/340] md:aspect-square"
+              >
+                {productImages.length > 0 ? (
+                  productImages.map((img, i) => (
+                    <img
+                      key={img + i}
+                      src={img}
+                      alt={i === 0 ? product.name : `${product.name} ছবি ${i + 1}`}
+                      fetchPriority={i === 0 ? "high" : undefined}
+                      className="flex-none w-full h-full object-cover snap-center"
+                    />
+                  ))
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[#CFC6B4]">
+                    <Package size={64} />
+                  </div>
                 )}
               </div>
+              {isAvailable && (sale || product.featured) && (
+                <span
+                  className={`absolute top-3 left-3 text-white text-xs font-bold px-2.5 py-1 rounded-full ${
+                    sale ? "bg-clay" : "bg-forest-2"
+                  }`}
+                >
+                  {sale ? `-${discountPercent}% ছাড়` : "বেস্ট সেলার"}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => wishlist.toggle(product.id)}
+                aria-pressed={saved}
+                aria-label={saved ? "উইশলিস্ট থেকে সরান" : "উইশলিস্টে রাখুন"}
+                className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full bg-white flex items-center justify-center text-forest"
+              >
+                <Heart size={22} strokeWidth={1.8} className={saved ? "fill-red-700 text-red-700" : ""} />
+              </button>
+              {productImages.length > 1 && (
+                <span className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-2.5 py-0.5 rounded-full">
+                  {selectedImage + 1} / {productImages.length}
+                  <span className="md:hidden"> · সোয়াইপ করুন</span>
+                </span>
+              )}
             </div>
-
-            {/* Thumbnail Images - Always show if there are images */}
-            {productImages.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">
-                  {productImages.length > 1
-                    ? `${productImages.length} Images`
-                    : "Image"}
-                </p>
-                <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-green-300 scrollbar-track-gray-100">
-                  {productImages.map((img, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setSelectedImage(index)}
-                      className={`relative flex-shrink-0 w-24 h-24 md:w-28 md:h-28 rounded-lg overflow-hidden border-2 transition-all ${
-                        selectedImage === index
-                          ? "border-green-600 shadow-lg scale-105 ring-2 ring-green-300"
-                          : "border-gray-200 hover:border-green-400 hover:shadow-md"
-                      }`}
-                    >
-                      <img
-                        src={img}
-                        alt={`${product.name} ${index + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                      {selectedImage === index && (
-                        <div className="absolute inset-0 bg-green-600/20 flex items-center justify-center">
-                          <div className="w-3 h-3 bg-green-600 rounded-full"></div>
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
+            {productImages.length > 1 && (
+              <div className="hidden md:flex gap-3">
+                {productImages.map((img, i) => (
+                  <button
+                    key={img + i}
+                    type="button"
+                    onClick={() => showImage(i)}
+                    aria-label={`ছবি ${i + 1}`}
+                    aria-pressed={selectedImage === i}
+                    className={`w-20 h-20 rounded-xl overflow-hidden bg-white ${
+                      selectedImage === i ? "border-[3px] border-forest" : "border border-[#DDD5C4] opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
               </div>
             )}
-          </motion.div>
+          </div>
 
-          {/* Right: Product Details */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="flex flex-col space-y-6"
-          >
-            {/* Product Name */}
-            <div>
-              <h1 className="font-display text-3xl md:text-4xl font-bold text-forest leading-tight mb-3">
-                {product.name}
-              </h1>
-              {/* Rating */}
-              <div className="flex items-center gap-2 mb-2">
-                <div className="flex items-center gap-1">{renderStars()}</div>
-                <span className="text-gray-600 text-sm">
-                  ({product.rating || 0}) • {product.reviews || 0} রিভিউ
-                </span>
-              </div>
-              {/* Category */}
-              <Link
-                href="/#products"
-                className="inline-block text-green-600 hover:text-green-700 font-medium text-sm"
-              >
-                {product.category}
-              </Link>
-              {/* Trust chips */}
-              <div className="flex flex-wrap gap-2 mt-3">
-                {["ক্যাশ অন ডেলিভারি", "সারা দেশে ডেলিভারি", "১০০% ভেজালমুক্ত"].map((t) => (
-                  <span
-                    key={t}
-                    className="inline-flex items-center gap-1.5 bg-leaf text-forest text-[13px] font-medium px-2.5 py-1.5 rounded-full"
-                  >
-                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
-                    {t}
+          {/* Details */}
+          <div className="px-4 md:px-0 pt-3.5 md:pt-0 flex flex-col gap-3.5 md:gap-5">
+            <nav aria-label="ব্রেডক্রাম্ব" className="md:hidden flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <Link href="/" className="text-muted">হোম</Link>
+              <span aria-hidden="true">›</span>
+              <Link href="/#products" className="text-muted">{categoryLabel}</Link>
+              <span aria-hidden="true">›</span>
+              <span className="text-ink">{product.name}</span>
+            </nav>
+
+            <div className="flex flex-col gap-1.5 md:gap-2.5">
+              <h1 className="font-display text-[25px] md:text-4xl leading-tight font-bold text-forest">{product.name}</h1>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] md:text-sm">
+                {product.rating > 0 && (
+                  <span className="flex items-center gap-1">
+                    <Star size={15} className="fill-[#D99A0B] text-[#D99A0B]" aria-hidden="true" />
+                    <b>{Number(product.rating).toFixed(1)}</b>
+                    <span className="text-muted">· {product.reviews || 0} রিভিউ</span>
                   </span>
-                ))}
+                )}
+                <span
+                  className={`font-semibold text-xs px-2 py-0.5 rounded-md ${
+                    isAvailable ? "bg-leaf text-forest" : "bg-wheat text-bark"
+                  }`}
+                >
+                  {isAvailable ? "স্টকে আছে" : product.comingSoon || "শীঘ্রই আসছে"}
+                </span>
+                {product.origin && <span className="text-muted">উৎস: {product.origin.split(",")[0]}</span>}
               </div>
             </div>
 
             {/* Price */}
-            <div className="bg-white rounded-2xl p-6 border border-line">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="font-display text-[30px] md:text-[40px] font-bold text-forest">{taka(selected.price)}</span>
+              {sale && <span className="text-lg md:text-xl text-[#77746A] line-through">{taka(product.mainPrice)}</span>}
+              <span className="text-muted">/ {selected.label}</span>
+            </div>
+
+            {/* Weight */}
+            {variants.length > 1 && (
               <div className="flex flex-col gap-2">
-                {/* Unit Price Display */}
-                <div className="flex items-baseline gap-3 flex-wrap">
-                  {discountPrice ? (
-                    <>
-                      <span className="font-display text-4xl md:text-5xl font-bold text-forest">
-                        ৳ {discountPrice.toLocaleString("en-BD")}
-                      </span>
-                      {mainPrice > 0 && (
-                        <span className="text-2xl md:text-3xl font-semibold text-gray-400 line-through">
-                          ৳ {mainPrice.toLocaleString("en-BD")}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="font-display text-4xl md:text-5xl font-bold text-forest">
-                      ৳ {mainPrice.toLocaleString("en-BD")}
-                    </span>
-                  )}
-                  <span className="text-gray-600 text-lg">BDT</span>
-                  <span className="text-sm text-gray-500">
-                    / {selectedVariant.label}
-                  </span>
-                </div>
-                {discountPercentage > 0 && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="inline-block bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                      {discountPercentage}% ছাড়
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Total Price Display */}
-              <div className="mt-4 pt-4 border-t border-line">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-700 font-semibold">
-                    {quantity} {quantity === 1 ? "টি" : "টি"} × ৳{" "}
-                    {unitPrice.toLocaleString("en-BD")}
-                  </span>
-                  <span className="font-display text-2xl font-bold text-forest">
-                    ৳ {totalPrice.toLocaleString("en-BD")}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-600 mt-1">মোট মূল্য</p>
-              </div>
-              {product.preOrder && (
-                <div className="mt-3 pt-3 border-t border-line">
-                  <span className="inline-block bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
-                    প্রি-অর্ডার সুবিধা
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Description */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <h3 className="font-bold text-gray-900 mb-3 text-lg">
-                পণ্যের বিবরণ
-              </h3>
-              <p className="text-gray-700 leading-relaxed mb-3">
-                {product.description}
-              </p>
-              {product.detailedDescription && (
-                <p className="text-gray-600 leading-relaxed text-sm">
-                  {product.detailedDescription}
-                </p>
-              )}
-            </div>
-            {/* Benefits - Only show if product.benefits exists from API */}
-            {product.benefits &&
-              Array.isArray(product.benefits) &&
-              product.benefits.length > 0 && (
-                <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-                  <h3 className="font-bold text-gray-900 mb-4 text-lg">
-                    কেন আমাদের পণ্য?
-                  </h3>
-                  <div className="space-y-3">
-                    {product.benefits.map((benefit, index) => (
-                      <motion.div
-                        key={index}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.1 }}
-                        className="flex items-start gap-3"
+                <span className="font-semibold text-sm">ওজন</span>
+                <div role="group" aria-label="ওজন" className="flex flex-wrap gap-2">
+                  {variants.map((v) => {
+                    const on = v.label === selected.label;
+                    return (
+                      <button
+                        key={v.label}
+                        type="button"
+                        onClick={() => setSelectedLabel(v.label)}
+                        aria-pressed={on}
+                        className={`min-h-[46px] px-[18px] rounded-xl text-sm font-semibold text-forest transition ${
+                          on ? "border-2 border-forest bg-leaf" : "border border-[#DDD5C4] bg-white hover:border-forest"
+                        }`}
                       >
-                        <Check
-                          className="text-green-600 mt-0.5 flex-shrink-0"
-                          size={20}
-                        />
-                        <span className="text-gray-700">{benefit}</span>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            {/* Product Information Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Origin */}
-              {product.origin && (
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                  <h4 className="font-semibold text-gray-900 mb-2 text-sm">
-                    উৎস
-                  </h4>
-                  <p className="text-gray-700 text-sm">{product.origin}</p>
-                </div>
-              )}
-
-              {/* Storage */}
-              {product.storage && (
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                  <h4 className="font-semibold text-gray-900 mb-2 text-sm">
-                    সংরক্ষণ
-                  </h4>
-                  <p className="text-gray-700 text-sm">{product.storage}</p>
-                </div>
-              )}
-
-              {/* Shelf Life */}
-              {product.shelfLife && (
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                  <h4 className="font-semibold text-gray-900 mb-2 text-sm">
-                    মেয়াদ
-                  </h4>
-                  <p className="text-gray-700 text-sm">{product.shelfLife}</p>
-                </div>
-              )}
-
-              {/* Ingredients */}
-              {product.ingredients && (
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                  <h4 className="font-semibold text-gray-900 mb-2 text-sm">
-                    উপাদান
-                  </h4>
-                  <p className="text-gray-700 text-sm">{product.ingredients}</p>
-                </div>
-              )}
-            </div>
-            {/* Quantity and Add to Cart */}
-            <div className="space-y-4">
-              {variants.length > 1 && (
-                <div>
-                  <p className="font-semibold text-gray-900 mb-2">ওজন:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {variants.map((v) => {
-                      const active = v.label === selectedVariant.label;
-                      return (
-                        <button
-                          key={v.label}
-                          type="button"
-                          onClick={() => setSelectedLabel(v.label)}
-                          aria-pressed={active}
-                          className={`px-4 py-2.5 rounded-xl border-2 text-left transition ${
-                            active
-                              ? "border-green-700 bg-green-50 text-green-900"
-                              : "border-gray-200 bg-white text-gray-700 hover:border-green-400"
-                          }`}
-                        >
-                          <span className="block font-semibold">{v.label}</span>
-                          <span className="block text-sm">
-                            ৳{v.price.toLocaleString("en-BD")}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center gap-4">
-                <label className="font-semibold text-gray-900">পরিমাণ:</label>
-                <div className="flex items-center border-2 border-gray-300 rounded-lg overflow-hidden">
-                  <button
-                    onClick={decreaseQuantity}
-                    disabled={quantity === 1}
-                    className="px-4 py-3 text-gray-600 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <input
-                    type="number"
-                    value={quantity}
-                    onChange={(e) =>
-                      setQuantity(
-                        Math.max(1, Number.parseInt(e.target.value) || 1)
-                      )
-                    }
-                    className="w-20 text-center py-3 text-black border-x-2 border-gray-300 focus:outline-none font-semibold"
-                    min="1"
-                  />
-                  <button
-                    onClick={increaseQuantity}
-                    className="px-4 py-3 text-gray-600 hover:bg-gray-100 transition-colors"
-                  >
-                    <Plus size={18} />
-                  </button>
+                        {v.label}
+                        <span className="hidden md:inline font-normal text-muted"> · {taka(v.price)}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+            )}
 
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleAddToCart}
-                disabled={product.status !== "available"}
-                className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 transition-all shadow-lg hover:shadow-xl text-lg"
-              >
-                <ShoppingCart size={24} />
-                {product.status === "available"
-                  ? "কার্টে যোগ করুন"
-                  : "শীঘ্রই আসছে"}
-              </motion.button>
-
-              {isAvailable && (
+            {/* Desktop buttons */}
+            {isAvailable && (
+              <div className="hidden md:flex flex-wrap items-center gap-3">
+                {qtyStepper("h-[52px]")}
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="flex-1 min-w-[200px] h-[52px] rounded-[14px] bg-forest hover:bg-forest-2 text-white font-bold flex items-center justify-center gap-2 transition"
+                >
+                  <ShoppingCart size={20} />
+                  কার্টে যোগ করুন · {taka(total)}
+                </button>
                 <a
                   href={whatsappOrderUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full border-2 border-[#146C3A] text-[#146C3A] hover:bg-green-50 font-bold py-3.5 rounded-xl flex items-center justify-center gap-3 transition text-lg"
+                  className="h-[52px] px-5 rounded-[14px] border-2 border-wa text-wa font-semibold flex items-center gap-2 hover:bg-leaf transition"
                 >
-                  <FaWhatsapp size={24} />
-                  WhatsApp এ অর্ডার করুন
+                  <FaWhatsapp size={20} />
+                  WhatsApp এ অর্ডার
                 </a>
-              )}
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="শেয়ার করুন"
+                  className="w-[52px] h-[52px] rounded-[14px] border border-line bg-white text-forest flex items-center justify-center hover:bg-leaf"
+                >
+                  <Share2 size={20} />
+                </button>
+              </div>
+            )}
+
+            {/* Delivery info */}
+            <div className="bg-white border border-line rounded-[14px] px-3.5 py-3 flex flex-col gap-2 text-[13px] md:text-sm">
+              <div className="flex items-center gap-2.5">
+                <Truck size={20} strokeWidth={1.8} className="text-forest flex-none" />
+                <span>
+                  ঢাকার ভেতরে <b>{taka(DELIVERY.inside)}</b> · ঢাকার বাইরে <b>{taka(DELIVERY.outside)}</b>
+                  <span className="text-muted"> · {taka(DELIVERY.freeThreshold)}+ এ ঢাকায় ফ্রি</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Banknote size={20} strokeWidth={1.8} className="text-forest flex-none" />
+                <span>ক্যাশ অন ডেলিভারি · পণ্য হাতে পেয়ে টাকা দিন</span>
+              </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-4 pt-4 border-t border-gray-200">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleWishlist}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-semibold transition-all ${
-                  isWishlisted
-                    ? "bg-red-50 text-red-600 border-2 border-red-200"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-gray-200"
-                }`}
-              >
-                <Heart
-                  size={20}
-                  className={isWishlisted ? "fill-red-600" : ""}
-                />
-                <span>উইশলিস্ট</span>
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleShare}
-                className="flex-1 flex items-center justify-center bottom-0 gap-2 px-4 py-3 rounded-lg font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-gray-200 transition-all"
-              >
-                <Share2 size={20} />
-                <span>শেয়ার করুন</span>
-              </motion.button>
+            {/* Accordions */}
+            <div className="bg-white border border-line rounded-[14px] overflow-hidden">
+              {sections.map((s, i) => (
+                <Accordion
+                  key={s.title}
+                  title={s.title}
+                  open={openSection === i}
+                  onToggle={() => setOpenSection(openSection === i ? -1 : i)}
+                >
+                  {s.body}
+                </Accordion>
+              ))}
             </div>
 
-            {/* Trust Badges */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">
-              <div className="text-center">
-                <Truck className="mx-auto text-green-600 mb-2" size={24} />
-                <p className="text-xs text-gray-600 font-medium">
-                  সারা দেশে ডেলিভারি
-                </p>
-              </div>
-              <div className="text-center">
-                <Shield className="mx-auto text-green-600 mb-2" size={24} />
-                <p className="text-xs text-gray-600 font-medium">নিরাপদ পণ্য</p>
-              </div>
-              <div className="text-center">
-                <Package className="mx-auto text-green-600 mb-2" size={24} />
-                <p className="text-xs text-gray-600 font-medium">তাজা পণ্য</p>
-              </div>
-            </div>
-          </motion.div>
+            {/* Reviews summary */}
+            {product.rating > 0 && (
+              <section className="bg-white border border-line rounded-[14px] p-3.5 flex items-center gap-3.5">
+                <div className="flex flex-col items-center min-w-16">
+                  <span className="font-display text-[30px] font-bold text-forest leading-none">
+                    {Number(product.rating).toFixed(1)}
+                  </span>
+                  <span className="text-xs text-muted mt-1">{product.reviews || 0} রিভিউ</span>
+                </div>
+                <div className="flex-1 flex flex-col gap-1.5">
+                  <span className="text-[13px] text-[#4A4840]">কিনেছেন? আপনার অভিজ্ঞতা আমাদের জানান</span>
+                  {siteConfig.facebook && (
+                    <a
+                      href={siteConfig.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="self-start font-semibold text-[13px] min-h-9 px-3 border border-forest rounded-[10px] inline-flex items-center text-forest hover:bg-leaf"
+                    >
+                      Facebook এ রিভিউ দিন
+                    </a>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
 
         {/* Related products */}
-        {relatedProducts.length > 0 && (
-          <section className="mt-16">
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-forest mb-6">
-              এরকম আরও প্রোডাক্ট
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
-              {relatedProducts.map((p) => (
-                <ProductCard key={p._id || p.id} product={p} />
+        {related.length > 0 && (
+          <section className="px-4 md:px-0 mt-6 md:mt-14 flex flex-col gap-2.5 md:gap-5">
+            <h2 className="font-display text-lg md:text-3xl font-bold text-forest">এগুলোও নিতে পারেন</h2>
+            <div className="flex md:grid md:grid-cols-4 gap-2.5 md:gap-6 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+              {related.map((p) => (
+                <div key={p._id || p.id} className="flex-none w-[168px] md:w-auto">
+                  <ProductCard product={p} />
+                </div>
               ))}
             </div>
           </section>
         )}
       </div>
 
-      {/* Mobile sticky order bar */}
+      {/* Mobile sticky add-to-cart bar */}
       {isAvailable && (
-        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.08)] px-4 pt-3 pb-4 safe-area-bottom">
-          <div className="flex items-center justify-between mb-2 text-sm">
-            <span className="text-gray-600">
-              {quantity} × ৳{unitPrice.toLocaleString("en-BD")}
-            </span>
-            <span className="font-bold text-green-800 text-lg">
-              মোট ৳{totalPrice.toLocaleString("en-BD")}
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <a
-              href={whatsappOrderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="WhatsApp এ অর্ডার করুন"
-              className="w-12 h-12 flex-none rounded-xl border-2 border-[#146C3A] text-[#146C3A] flex items-center justify-center"
-            >
-              <FaWhatsapp size={24} />
-            </a>
-            <button
-              onClick={handleAddToCart}
-              className="flex-1 h-12 rounded-xl border-2 border-green-800 text-green-800 font-semibold"
-            >
-              কার্টে যোগ
-            </button>
-            <button
-              onClick={handleBuyNow}
-              className="flex-[1.2] h-12 rounded-xl bg-forest text-white font-bold"
-            >
-              এখনই কিনুন
-            </button>
-          </div>
+        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-line px-4 pt-3 pb-4 flex items-center gap-2.5 safe-area-bottom">
+          <a
+            href={whatsappOrderUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WhatsApp এ অর্ডার"
+            className="flex-none w-[52px] h-[52px] rounded-[14px] border-2 border-wa text-wa flex items-center justify-center"
+          >
+            <FaWhatsapp size={24} />
+          </a>
+          {qtyStepper("flex-none h-[52px]")}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="flex-1 min-w-0 h-[52px] rounded-[14px] bg-forest text-white font-bold text-[15px] flex flex-col items-center justify-center leading-tight active:bg-forest-2"
+          >
+            <span>কার্টে যোগ করুন</span>
+            <span className="text-xs font-medium text-leaf">মোট {taka(total)}</span>
+          </button>
         </div>
       )}
     </main>

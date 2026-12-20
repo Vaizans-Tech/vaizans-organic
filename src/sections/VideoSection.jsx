@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Play } from "lucide-react";
+import ScrollRow from "@/components/ScrollRow";
 
 // Reels: our own videos (play here on tap) and customer review reels on Facebook
 const videos = [
@@ -52,7 +53,7 @@ export default function VideoSection() {
           <h2 className="font-display text-xl sm:text-3xl font-bold text-forest">ভিডিওতে দেখুন</h2>
           <p className="hidden sm:block text-muted mt-0.5">কীভাবে তৈরি হয়, আর কাস্টমাররা কী বলছেন</p>
         </div>
-        <div className="flex gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+        <ScrollRow className="flex gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
           {videos.map((v, i) => (
             <figure key={v.title} className="flex-none flex flex-col gap-1.5 sm:gap-2.5 m-0">
               {v.href ? (
@@ -93,7 +94,7 @@ export default function VideoSection() {
               </figcaption>
             </figure>
           ))}
-        </div>
+        </ScrollRow>
       </div>
     </section>
   );

@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { useProducts } from "@/lib/useProducts";
 import { siteConfig } from "@/lib/siteConfig";
+import ScrollRow from "@/components/ScrollRow";
 
 // Customer words shown on the home page. Only reviews of products we sell now.
 const reviews = [
@@ -53,7 +54,7 @@ export default function TestimonialsSection() {
           )}
         </div>
 
-        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+        <ScrollRow className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
           {/* Rating summary (tablet and desktop) */}
           {totalReviews > 0 && (
             <div className="hidden sm:flex bg-leaf rounded-[18px] px-6 py-7 flex-col items-start gap-2">
@@ -109,7 +110,7 @@ export default function TestimonialsSection() {
               <span className="text-muted">{photoReview.source}</span>
             </figcaption>
           </figure>
-        </div>
+        </ScrollRow>
       </div>
     </section>
   );

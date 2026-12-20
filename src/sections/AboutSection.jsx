@@ -24,13 +24,13 @@ export default function AboutSection() {
   return (
     <section id="about" className="bg-cream">
       <div className="container mx-auto px-4 md:px-6 lg:px-8 pt-8 sm:pt-14">
-        <div className="bg-white border border-line rounded-2xl sm:rounded-3xl overflow-hidden grid md:grid-cols-2">
+        <div className="bg-white border border-line rounded-2xl sm:rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
           {STORY_IMAGE ? (
             <img src={STORY_IMAGE} alt="আমাদের গাছি" loading="lazy" className="w-full aspect-video md:aspect-auto md:h-full object-cover" />
           ) : (
-            <div className="grid grid-cols-2 aspect-video md:aspect-auto md:min-h-[420px]" aria-hidden="true">
+            <div className="grid grid-cols-2 grid-rows-2 aspect-video md:aspect-auto md:min-h-[420px]" aria-hidden="true">
               {collage.map((src) => (
-                <img key={src} src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <img key={src} src={src} alt="" loading="lazy" className="w-full h-full min-w-0 min-h-0 object-cover" />
               ))}
             </div>
           )}

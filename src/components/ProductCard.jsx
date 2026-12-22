@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Plus, Star } from "lucide-react";
+import { Heart, Plus } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { getDefaultVariant, getVariants } from "@/lib/variants";
 import { isOnSale } from "@/lib/useProducts";
 import { useWishlist } from "@/lib/useWishlist";
 import { taka } from "@/lib/delivery";
+import { productHref } from "@/lib/productUrl";
 
-export const productHref = (product) => `/pages/productDetails/${product._id || product.id}`;
+export { productHref };
 
 // Adds the default weight straight away, or opens the weight picker
 // when the product comes in several weights
@@ -86,16 +87,6 @@ export default function ProductCard({ product, loading }) {
       </div>
 
       <div className="p-2.5 sm:p-4 flex flex-col gap-1 sm:gap-1.5 flex-1">
-        {product.rating > 0 && (
-          <div className="flex items-center gap-1 text-xs sm:text-[13px] text-muted">
-            <Star size={14} className="fill-[#D99A0B] text-[#D99A0B]" aria-hidden="true" />
-            <span className="font-semibold text-ink">{Number(product.rating).toFixed(1)}</span>
-            <span>
-              ({product.reviews || 0}
-              <span className="hidden sm:inline"> রিভিউ</span>)
-            </span>
-          </div>
-        )}
         <h3 className="font-semibold text-forest text-sm sm:text-[17px] leading-snug">
           <Link href={href} className="hover:text-forest-2">
             {product.name}

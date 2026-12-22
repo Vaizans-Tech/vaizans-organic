@@ -14,6 +14,7 @@ import {
 import Image from "next/image";
 import OrderStatusUpdate from "./OrderStatusUpdate";
 import DeleteOrder from "./DeleteOrder";
+import OrderWhatsappButton from "./OrderWhatsappButton";
 
 export default function OrderDetailModal({
   order,
@@ -136,6 +137,9 @@ export default function OrderDetailModal({
                       <p className="font-semibold text-gray-900">
                         {order.customerInfo.phone}
                       </p>
+                      <div className="mt-2 flex">
+                        <OrderWhatsappButton order={order} />
+                      </div>
                     </div>
                     {order.customerInfo.email && (
                       <div>

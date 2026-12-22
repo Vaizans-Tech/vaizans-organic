@@ -48,5 +48,5 @@ export function useWishlist() {
 
   const has = useCallback((id) => ids.includes(String(id)), [ids]);
 
-  return { has, toggle };
+  return { ids, count: ids.length, has, toggle };
 }

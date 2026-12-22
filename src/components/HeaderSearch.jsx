@@ -9,9 +9,9 @@ import { searchProducts } from "@/lib/productSearch";
 import { useProducts } from "@/lib/useProducts";
 import { taka } from "@/lib/delivery";
 
-const MAX_SUGGESTIONS = 6;
+import { productHref } from "@/lib/productUrl";
 
-const productHref = (product) => `/pages/productDetails/${product._id || product.id}`;
+const MAX_SUGGESTIONS = 6;
 
 // Search box in the header, with live suggestions.
 // "variant" only changes the look: a bordered box on desktop, a filled bar on mobile.

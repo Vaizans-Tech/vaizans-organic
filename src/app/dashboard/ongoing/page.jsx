@@ -5,6 +5,7 @@ import { Clock, Package } from "lucide-react";
 import OrderDetailModal from "@/components/OrderDetailModal";
 import OrderCard from "@/components/OrderCard";
 import SearchAndFilter from "@/components/SearchAndFilter";
+import Loader from "@/components/Loader";
 
 export default function OngoingOrdersPage() {
   const [orders, setOrders] = useState([]);

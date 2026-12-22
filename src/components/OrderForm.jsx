@@ -1,22 +1,26 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  X,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  FileText,
-  Check,
-  ChevronDown,
-  ShoppingBag,
-  Loader2,
-} from "lucide-react";
+import { X, FileText, Check, ChevronDown } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import toast from "react-hot-toast";
-import { searchCities, searchDistricts } from "@/data/bdLocations";
+import { divisionForDistrict, searchDistricts } from "@/data/bdLocations";
 import { deliveryCharge, taka, zoneForDistrict } from "@/lib/delivery";
+import { whatsappLink } from "@/lib/siteConfig";
+import { FaWhatsapp } from "react-icons/fa";
+
+// Bangladeshi mobile number as 01XXXXXXXXX ("+880", "880", spaces and dashes
+// allowed), or "" when it is not a valid number
+function normalizePhone(value) {
+  const digits = String(value).replace(/[\s-]/g, "").replace(/^\+?88/, "");
+  return /^01[3-9]\d{8}$/.test(digits) ? digits : "";
+}
+
+const labelClass = "block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2";
+const inputClass = (error) =>
+  `w-full px-3 sm:px-4 py-2.5 sm:py-3 text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
+    error ? "border-red-500" : "border-gray-300"
+  }`;
 
 export default function OrderForm({ isOpen, onClose }) {
   const {
@@ -31,16 +35,11 @@ export default function OrderForm({ isOpen, onClose }) {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
 
-  const [formData, setFormData] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    address: "",
-    city: "",
-    district: "",
-    postalCode: "",
-    deliveryInstructions: "",
-  });
+  // Only what a cash-on-delivery order needs: name, phone, district, address.
+  // The division ("city") is filled in from the district.
+  const emptyForm = { fullName: "", phone: "", district: "", address: "", deliveryInstructions: "" };
+  const [formData, setFormData] = useState(emptyForm);
+  const [showNote, setShowNote] = useState(false);
 
   const [errors, setErrors] = useState({});
 
@@ -48,27 +47,15 @@ export default function OrderForm({ isOpen, onClose }) {
   const subtotal = getTotalPrice();
   const zone = formData.district ? zoneForDistrict(formData.district) : deliveryZone;
   const charge = deliveryCharge(subtotal, zone);
-  const [showCitySuggestions, setShowCitySuggestions] = useState(false);
   const [showDistrictSuggestions, setShowDistrictSuggestions] = useState(false);
-  const [citySuggestions, setCitySuggestions] = useState([]);
   const [districtSuggestions, setDistrictSuggestions] = useState([]);
 
-  const cityInputRef = useRef(null);
   const districtInputRef = useRef(null);
-  const citySuggestionsRef = useRef(null);
   const districtSuggestionsRef = useRef(null);
 
   // Handle clicks outside to close suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (
-        cityInputRef.current &&
-        !cityInputRef.current.contains(event.target) &&
-        citySuggestionsRef.current &&
-        !citySuggestionsRef.current.contains(event.target)
-      ) {
-        setShowCitySuggestions(false);
-      }
       if (
         districtInputRef.current &&
         !districtInputRef.current.contains(event.target) &&
@@ -99,39 +86,10 @@ export default function OrderForm({ isOpen, onClose }) {
       }));
     }
 
-    // Handle city input - show suggestions
-    if (name === "city") {
-      const suggestions = searchCities(value);
-      setCitySuggestions(suggestions);
-      setShowCitySuggestions(true);
-      // Clear district when city changes
-      setFormData((prev) => ({
-        ...prev,
-        district: "",
-      }));
-    }
-
-    // Handle district input - show suggestions based on selected city
+    // District search across the whole country
     if (name === "district") {
-      const suggestions = searchDistricts(value, formData.city);
-      setDistrictSuggestions(suggestions);
+      setDistrictSuggestions(searchDistricts(value));
       setShowDistrictSuggestions(true);
-    }
-  };
-
-  const handleCitySelect = (city) => {
-    setFormData((prev) => ({
-      ...prev,
-      city: city,
-      district: "", // Clear district when city is selected
-    }));
-    setShowCitySuggestions(false);
-    // Clear city error
-    if (errors.city) {
-      setErrors((prev) => ({
-        ...prev,
-        city: "",
-      }));
     }
   };
 
@@ -160,17 +118,14 @@ export default function OrderForm({ isOpen, onClose }) {
     }
     if (!formData.phone.trim()) {
       newErrors.phone = "ফোন নম্বর আবশ্যক";
-    } else if (!/^[0-9]{10,11}$/.test(formData.phone.replace(/\s/g, ""))) {
-      newErrors.phone = "সঠিক ফোন নম্বর দিন";
+    } else if (!normalizePhone(formData.phone)) {
+      newErrors.phone = "সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)";
     }
     if (!formData.address.trim()) {
       newErrors.address = "ঠিকানা আবশ্যক";
     }
-    if (!formData.city.trim()) {
-      newErrors.city = "শহর আবশ্যক";
-    }
-    if (!formData.district.trim()) {
-      newErrors.district = "জেলা আবশ্যক";
+    if (!divisionForDistrict(formData.district)) {
+      newErrors.district = "তালিকা থেকে জেলা বেছে নিন";
     }
 
     setErrors(newErrors);
@@ -215,14 +170,14 @@ export default function OrderForm({ isOpen, onClose }) {
 
       const orderData = {
         customerInfo: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          email: formData.email || "",
-          address: formData.address,
-          city: formData.city,
+          fullName: formData.fullName.trim(),
+          phone: normalizePhone(formData.phone),
+          email: "",
+          address: formData.address.trim(),
+          city: divisionForDistrict(formData.district),
           district: formData.district,
-          postalCode: formData.postalCode || "",
-          deliveryInstructions: formData.deliveryInstructions || "",
+          postalCode: "",
+          deliveryInstructions: formData.deliveryInstructions.trim(),
         },
         items: orderItems,
         totalAmount: subtotal + charge,
@@ -248,16 +203,8 @@ export default function OrderForm({ isOpen, onClose }) {
           icon: "✅",
         });
         // Reset form
-        setFormData({
-          fullName: "",
-          phone: "",
-          email: "",
-          address: "",
-          city: "",
-          district: "",
-          postalCode: "",
-          deliveryInstructions: "",
-        });
+        setFormData(emptyForm);
+        setShowNote(false);
       } else {
         console.error("Order creation error:", data);
         toast.error(`অর্ডার করা যায়নি: ${data.error || "আবার চেষ্টা করুন"}`, {
@@ -327,266 +274,142 @@ export default function OrderForm({ isOpen, onClose }) {
                   onSubmit={handleSubmit}
                   className="p-4 sm:p-6 space-y-4 sm:space-y-6 flex-1"
                 >
-                  {/* Customer Information */}
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                      <User size={18} className="sm:w-5 sm:h-5" />
-                      গ্রাহকের তথ্য
-                    </h3>
+                  {/* Customer details: name, phone, district, address */}
+                  <div className="space-y-3 sm:space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       {/* Full Name */}
                       <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                          পুরো নাম <span className="text-red-500">*</span>
+                        <label htmlFor="order-name" className={labelClass}>
+                          আপনার নাম <span className="text-red-500">*</span>
                         </label>
                         <input
+                          id="order-name"
                           type="text"
                           name="fullName"
+                          autoComplete="name"
                           value={formData.fullName}
                           onChange={handleChange}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
-                            errors.fullName
-                              ? "border-red-500"
-                              : "border-gray-300"
-                          }`}
-                          placeholder="আপনার পুরো নাম"
+                          className={inputClass(errors.fullName)}
+                          placeholder="আপনার নাম"
                           disabled={isSubmitting}
                         />
-                        {errors.fullName && (
-                          <p className="text-red-500 text-sm mt-1">
-                            {errors.fullName}
-                          </p>
-                        )}
+                        {errors.fullName && <p className="text-red-500 text-sm mt-1">{errors.fullName}</p>}
                       </div>
 
                       {/* Phone */}
                       <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                          ফোন নম্বর <span className="text-red-500">*</span>
+                        <label htmlFor="order-phone" className={labelClass}>
+                          মোবাইল নম্বর <span className="text-red-500">*</span>
                         </label>
                         <input
+                          id="order-phone"
                           type="tel"
+                          inputMode="numeric"
                           name="phone"
+                          autoComplete="tel"
                           value={formData.phone}
                           onChange={handleChange}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
-                            errors.phone ? "border-red-500" : "border-gray-300"
-                          }`}
+                          className={inputClass(errors.phone)}
                           placeholder="01XXXXXXXXX"
                           disabled={isSubmitting}
                         />
-                        {errors.phone && (
-                          <p className="text-red-500 text-sm mt-1">
-                            {errors.phone}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Email */}
-                      <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                          ইমেইল (ঐচ্ছিক)
-                        </label>
-                        <input
-                          type="email"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
-                          placeholder="example@email.com"
-                          disabled={isSubmitting}
-                        />
+                        {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Address Information */}
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                      <MapPin size={18} className="sm:w-5 sm:h-5" />
-                      ডেলিভারি ঠিকানা
-                    </h3>
-                    <div className="space-y-3 sm:space-y-4">
-                      {/* Full Address */}
-                      <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                          সম্পূর্ণ ঠিকানা{" "}
-                          <span className="text-red-500">*</span>
-                        </label>
-                        <textarea
-                          name="address"
-                          value={formData.address}
+                    {/* District (sets the delivery charge) */}
+                    <div className="relative" ref={districtInputRef}>
+                      <label htmlFor="order-district" className={labelClass}>
+                        জেলা <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="order-district"
+                          type="text"
+                          name="district"
+                          value={formData.district}
                           onChange={handleChange}
-                          rows={3}
-                          className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
-                            errors.address
-                              ? "border-red-500"
-                              : "border-gray-300"
-                          }`}
-                          placeholder="বাড়ি নম্বর, রোড, এলাকা"
+                          onFocus={() => {
+                            setDistrictSuggestions(searchDistricts(formData.district));
+                            setShowDistrictSuggestions(true);
+                          }}
+                          className={inputClass(errors.district)}
+                          placeholder="জেলার নাম লিখুন, যেমন Dhaka"
                           disabled={isSubmitting}
+                          autoComplete="off"
                         />
-                        {errors.address && (
-                          <p className="text-red-500 text-sm mt-1">
-                            {errors.address}
-                          </p>
-                        )}
+                        <ChevronDown
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                          size={16}
+                        />
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                        {/* City */}
-                        <div className="relative" ref={cityInputRef}>
-                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                            শহর <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              name="city"
-                              value={formData.city}
-                              onChange={handleChange}
-                              onFocus={() => {
-                                const suggestions = searchCities(formData.city);
-                                setCitySuggestions(suggestions);
-                                setShowCitySuggestions(true);
-                              }}
-                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
-                                errors.city
-                                  ? "border-red-500"
-                                  : "border-gray-300"
-                              }`}
-                              placeholder="শহর নির্বাচন করুন"
-                              disabled={isSubmitting}
-                              autoComplete="off"
-                            />
-                            <ChevronDown
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                              size={16}
-                            />
-                          </div>
-                          {errors.city && (
-                            <p className="text-red-500 text-sm mt-1">
-                              {errors.city}
-                            </p>
-                          )}
-                          {/* City Suggestions Dropdown */}
-                          {showCitySuggestions &&
-                            citySuggestions.length > 0 && (
-                              <div
-                                ref={citySuggestionsRef}
-                                className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
-                              >
-                                {citySuggestions.map((city) => (
-                                  <div
-                                    key={city}
-                                    onClick={() => handleCitySelect(city)}
-                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-leaf cursor-pointer text-sm sm:text-base text-gray-900 transition"
-                                  >
-                                    {city}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                      {errors.district && <p className="text-red-500 text-sm mt-1">{errors.district}</p>}
+                      {showDistrictSuggestions && districtSuggestions.length > 0 && (
+                        <div
+                          ref={districtSuggestionsRef}
+                          className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+                        >
+                          {districtSuggestions.map((district) => (
+                            <button
+                              type="button"
+                              key={district}
+                              onClick={() => handleDistrictSelect(district)}
+                              className="block w-full text-left px-3 sm:px-4 py-2.5 hover:bg-leaf text-sm sm:text-base text-gray-900 transition"
+                            >
+                              {district}
+                            </button>
+                          ))}
                         </div>
+                      )}
+                    </div>
 
-                        {/* District */}
-                        <div className="relative" ref={districtInputRef}>
-                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                            জেলা <span className="text-red-500">*</span>
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              name="district"
-                              value={formData.district}
-                              onChange={handleChange}
-                              onFocus={() => {
-                                const suggestions = searchDistricts(
-                                  formData.district,
-                                  formData.city,
-                                );
-                                setDistrictSuggestions(suggestions);
-                                setShowDistrictSuggestions(true);
-                              }}
-                              className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400 ${
-                                errors.district
-                                  ? "border-red-500"
-                                  : "border-gray-300"
-                              }`}
-                              placeholder={
-                                formData.city
-                                  ? "জেলা নির্বাচন করুন"
-                                  : "প্রথমে শহর নির্বাচন করুন"
-                              }
-                              disabled={isSubmitting || !formData.city}
-                              autoComplete="off"
-                            />
-                            <ChevronDown
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                              size={16}
-                            />
-                          </div>
-                          {errors.district && (
-                            <p className="text-red-500 text-sm mt-1">
-                              {errors.district}
-                            </p>
-                          )}
-                          {/* District Suggestions Dropdown */}
-                          {showDistrictSuggestions &&
-                            districtSuggestions.length > 0 && (
-                              <div
-                                ref={districtSuggestionsRef}
-                                className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
-                              >
-                                {districtSuggestions.map((district) => (
-                                  <div
-                                    key={district}
-                                    onClick={() =>
-                                      handleDistrictSelect(district)
-                                    }
-                                    className="px-3 sm:px-4 py-2 sm:py-2.5 hover:bg-leaf cursor-pointer text-sm sm:text-base text-gray-900 transition"
-                                  >
-                                    {district}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                        </div>
+                    {/* Full Address */}
+                    <div>
+                      <label htmlFor="order-address" className={labelClass}>
+                        পুরো ঠিকানা <span className="text-red-500">*</span>
+                      </label>
+                      <textarea
+                        id="order-address"
+                        name="address"
+                        autoComplete="street-address"
+                        value={formData.address}
+                        onChange={handleChange}
+                        rows={2}
+                        className={inputClass(errors.address)}
+                        placeholder="বাসা/গ্রাম, রোড, থানা/উপজেলা"
+                        disabled={isSubmitting}
+                      />
+                      {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address}</p>}
+                    </div>
 
-                        {/* Postal Code */}
-                        <div>
-                          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
-                            পোস্টাল কোড (ঐচ্ছিক)
-                          </label>
-                          <input
-                            type="text"
-                            name="postalCode"
-                            value={formData.postalCode}
-                            onChange={handleChange}
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
-                            placeholder="1200"
-                            disabled={isSubmitting}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Delivery Instructions */}
+                    {/* Optional note, hidden until asked for */}
+                    {showNote ? (
                       <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 flex items-center gap-2">
+                        <label htmlFor="order-note" className={`${labelClass} flex items-center gap-2`}>
                           <FileText size={14} className="sm:w-4 sm:h-4" />
                           ডেলিভারি নির্দেশনা (ঐচ্ছিক)
                         </label>
                         <textarea
+                          id="order-note"
                           name="deliveryInstructions"
                           value={formData.deliveryInstructions}
                           onChange={handleChange}
                           rows={2}
-                          className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-2 text-gray-900 placeholder:text-gray-400"
-                          placeholder="বিশেষ নির্দেশনা (যদি থাকে)"
+                          className={inputClass()}
+                          placeholder="যেমন: বিকেলে ফোন দিয়ে আসবেন"
                           disabled={isSubmitting}
+                          autoFocus
                         />
                       </div>
-                    </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowNote(true)}
+                        className="text-sm font-semibold text-forest underline underline-offset-2 min-h-9"
+                      >
+                        + ডেলিভারি নির্দেশনা যোগ করুন
+                      </button>
+                    )}
                   </div>
 
                   {/* Order Summary */}
@@ -676,9 +499,20 @@ export default function OrderForm({ isOpen, onClose }) {
                     করতে পারবেন
                   </p>
                 </div>
-                <p className="text-xs sm:text-sm text-gray-600 mb-4 sm:mb-6">
-                  আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব ডেলিভারির জন্য
+                <p className="text-xs sm:text-sm text-gray-600 mb-3">
+                  আমরা শীঘ্রই WhatsApp বা ফোনে যোগাযোগ করে অর্ডার কনফার্ম করব
                 </p>
+                <a
+                  href={whatsappLink(
+                    `আসসালামু আলাইকুম, আমি ওয়েবসাইটে অর্ডার করেছি।\nঅর্ডার নম্বর: ${orderNumber}`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full mb-3 flex items-center justify-center gap-2 border-2 border-[#25D366] text-[#128C7E] font-semibold py-3 rounded-lg hover:bg-leaf transition text-sm sm:text-base"
+                >
+                  <FaWhatsapp size={20} />
+                  WhatsApp এ অর্ডার নম্বর পাঠান
+                </a>
                 <button
                   onClick={() => {
                     setShowConfirmation(false);

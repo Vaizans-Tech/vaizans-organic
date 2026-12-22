@@ -119,3 +119,7 @@ export const searchDistricts = (query, selectedCity = null) => {
     district.toLowerCase().includes(lowerQuery)
   );
 };
+
+// The division ("city" column in orders) a district belongs to
+export const divisionForDistrict = (district) =>
+  getAllCities().find((city) => bdLocations[city].includes(district)) || "";

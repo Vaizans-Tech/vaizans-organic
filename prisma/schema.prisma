@@ -29,6 +29,8 @@ enum ProductStatus {
 model Product {
   id                  Int           @id @default(autoincrement())
   name                String
+  // English URL name, e.g. "khejur-patali-gur" -> /products/khejur-patali-gur
+  slug                String?       @unique
   category            String
   image               String
   images              String[]      @default([])

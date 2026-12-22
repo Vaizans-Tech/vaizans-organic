@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, Menu, Package, Phone, ShoppingCart } from "lucide-react";
+import { ChevronLeft, Heart, Menu, Package, Phone, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useSearch, ALL, OFFER } from "@/context/SearchContext";
 import { useProducts, categoriesFrom, isOnSale } from "@/lib/useProducts";
 import { DELIVERY, taka } from "@/lib/delivery";
 import { siteConfig } from "@/lib/siteConfig";
+import { useWishlist } from "@/lib/useWishlist";
 import HeaderSearch from "./HeaderSearch";
+import { isProductPath } from "@/lib/productUrl";
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const isProductPage = pathname?.startsWith("/pages/productDetails");
+  const isProductPage = isProductPath(pathname);
   const { getTotalItems, getTotalPrice, setIsCartOpen } = useCart();
   const { showCategory } = useSearch();
   const { products } = useProducts();
+  const wishlist = useWishlist();
   const totalItems = getTotalItems();
   const categories = categoriesFrom(products);
   const hasOffers = products.some(isOnSale);
@@ -50,6 +53,20 @@ export default function Navbar() {
             >
               <Package size={22} strokeWidth={1.8} />
               অর্ডার ট্র্যাক
+            </Link>
+            <Link
+              href="/wishlist"
+              className="flex items-center gap-2 min-h-11 font-medium text-forest hover:text-forest-2"
+            >
+              <span className="relative flex">
+                <Heart size={22} strokeWidth={1.8} />
+                {wishlist.count > 0 && (
+                  <span className="absolute -top-2 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-red-700 text-white text-xs font-bold flex items-center justify-center">
+                    {wishlist.count}
+                  </span>
+                )}
+              </span>
+              পছন্দের
             </Link>
             <button
               type="button"
@@ -141,13 +158,27 @@ export default function Navbar() {
             <Link href="/" aria-label="Vaizans Organic হোম">
               <img src="/logo.png" alt="Vaizans Organic" className="h-[38px] w-auto" />
             </Link>
-            <a
-              href={tel}
-              aria-label={`কল করুন ${siteConfig.phone}`}
-              className="w-11 h-11 rounded-full bg-leaf text-forest flex items-center justify-center"
-            >
-              <Phone size={20} strokeWidth={1.8} />
-            </a>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/wishlist"
+                aria-label={`পছন্দের তালিকা, ${wishlist.count}টি পণ্য`}
+                className="relative w-11 h-11 rounded-full bg-leaf text-forest flex items-center justify-center"
+              >
+                <Heart size={20} strokeWidth={1.8} />
+                {wishlist.count > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-700 text-white text-[11px] font-bold flex items-center justify-center">
+                    {wishlist.count}
+                  </span>
+                )}
+              </Link>
+              <a
+                href={tel}
+                aria-label={`কল করুন ${siteConfig.phone}`}
+                className="w-11 h-11 rounded-full bg-leaf text-forest flex items-center justify-center"
+              >
+                <Phone size={20} strokeWidth={1.8} />
+              </a>
+            </div>
           </div>
           <HeaderSearch variant="mobile" />
         </div>

@@ -2,9 +2,11 @@ import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import prisma, { parseId, pick, serializeProduct } from "@/lib/prisma";
 import { normalizeVariants } from "@/lib/variants";
+import { isSlugTaken, SLUG_TAKEN, slugForSave } from "@/lib/productUrl";
 
 const UPDATABLE_FIELDS = [
   "name",
+  "slug",
   "category",
   "image",
   "images",
@@ -102,6 +104,13 @@ export async function PATCH(request, { params }) {
         updateData.weightOptions = updateData.variants.map((v) => v.label);
       }
     }
+    if (updateData.slug !== undefined) {
+      try {
+        updateData.slug = slugForSave(updateData.slug);
+      } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
     if (updateData.rating !== undefined) updateData.rating = Number(updateData.rating) || 0;
     if (updateData.reviews !== undefined) updateData.reviews = Number(updateData.reviews) || 0;
 
@@ -109,6 +118,9 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json({ success: true, product: serializeProduct(product) });
   } catch (error) {
+    if (isSlugTaken(error)) {
+      return NextResponse.json({ error: SLUG_TAKEN }, { status: 400 });
+    }
     console.error("Error updating product:", error);
     return NextResponse.json(
       { error: "Failed to update product", details: error.message },

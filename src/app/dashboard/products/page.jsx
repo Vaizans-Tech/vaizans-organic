@@ -393,10 +393,6 @@ export default function ProductsPage() {
                     </div>
 
                     <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-                      <span>⭐ {product.rating || 0}</span>
-                      <span>•</span>
-                      <span>{product.reviews || 0} reviews</span>
-                      <span>•</span>
                       <span>
                         {product.inStock ? "In Stock" : "Out of Stock"}
                       </span>

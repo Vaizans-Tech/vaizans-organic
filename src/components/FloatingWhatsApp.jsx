@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { FaWhatsapp } from "react-icons/fa";
 import { whatsappLink } from "@/lib/siteConfig";
+import { isProductPath } from "@/lib/productUrl";
 
 export default function FloatingWhatsApp() {
   const pathname = usePathname();
@@ -19,7 +20,7 @@ export default function FloatingWhatsApp() {
   }
 
   // On a product page the mobile sticky bar already has a WhatsApp button
-  const isProductPage = pathname?.startsWith("/pages/productDetails");
+  const isProductPage = isProductPath(pathname);
 
   const message = isProductPage
     ? `আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি অর্ডার করতে চাই: ${pageUrl}`

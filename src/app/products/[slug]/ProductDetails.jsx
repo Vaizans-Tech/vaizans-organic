@@ -8,16 +8,13 @@ import {
   Plus,
   Share2,
   ShoppingCart,
-  Star,
   Truck,
 } from "lucide-react";
-import { useParams } from "next/navigation";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { FaWhatsapp } from "react-icons/fa";
 import { useCart } from "@/context/CartContext";
-import Loader from "@/components/Loader";
 import ProductCard from "@/components/ProductCard";
 import { siteConfig, whatsappLink } from "@/lib/siteConfig";
 import { getDefaultVariant, getVariants } from "@/lib/variants";
@@ -43,13 +40,12 @@ function Accordion({ title, open, onToggle, children }) {
   );
 }
 
-const ProductDetails = () => {
-  const { id } = useParams();
+// The product is loaded on the server (page.js), so the page arrives
+// fully rendered for customers, Google and link previews.
+const ProductDetails = ({ product }) => {
   const { addToCart } = useCart();
   const { products } = useProducts();
   const wishlist = useWishlist();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedLabel, setSelectedLabel] = useState(null);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -59,31 +55,7 @@ const ProductDetails = () => {
 
   useEffect(() => {
     setPageUrl(window.location.href);
-  }, [id]);
-
-  useEffect(() => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-    let alive = true;
-    setLoading(true);
-    fetch(`/api/products/${id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!alive) return;
-        if (data.success && data.product) {
-          setProduct({ ...data.product, id: data.product.id || data.product._id });
-        } else {
-          setProduct(null);
-        }
-      })
-      .catch(() => alive && setProduct(null))
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [id]);
+  }, [product?.id]);
 
   const productImages = useMemo(() => {
     if (!product) return [];
@@ -100,27 +72,6 @@ const ProductDetails = () => {
       ...others.filter((p) => p.category !== product.category),
     ].slice(0, 4);
   }, [products, product]);
-
-  if (loading) {
-    return (
-      <main className="min-h-[60vh] bg-cream flex items-center justify-center">
-        <Loader text="পণ্য লোড হচ্ছে..." />
-      </main>
-    );
-  }
-
-  if (!product) {
-    return (
-      <main className="min-h-[60vh] bg-cream flex items-center justify-center px-4">
-        <div className="text-center">
-          <h1 className="font-display text-2xl font-bold text-forest mb-3">পণ্যটি পাওয়া যায়নি</h1>
-          <Link href="/#products" className="text-forest font-semibold underline">
-            সব পণ্য দেখুন
-          </Link>
-        </div>
-      </main>
-    );
-  }
 
   const variants = getVariants(product);
   const defaultVariant = getDefaultVariant(product);
@@ -345,13 +296,6 @@ const ProductDetails = () => {
             <div className="flex flex-col gap-1.5 md:gap-2.5">
               <h1 className="font-display text-[25px] md:text-4xl leading-tight font-bold text-forest">{product.name}</h1>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] md:text-sm">
-                {product.rating > 0 && (
-                  <span className="flex items-center gap-1">
-                    <Star size={15} className="fill-[#D99A0B] text-[#D99A0B]" aria-hidden="true" />
-                    <b>{Number(product.rating).toFixed(1)}</b>
-                    <span className="text-muted">· {product.reviews || 0} রিভিউ</span>
-                  </span>
-                )}
                 <span
                   className={`font-semibold text-xs px-2 py-0.5 rounded-md ${
                     isAvailable ? "bg-leaf text-forest" : "bg-wheat text-bark"
@@ -457,28 +401,18 @@ const ProductDetails = () => {
               ))}
             </div>
 
-            {/* Reviews summary */}
-            {product.rating > 0 && (
-              <section className="bg-white border border-line rounded-[14px] p-3.5 flex items-center gap-3.5">
-                <div className="flex flex-col items-center min-w-16">
-                  <span className="font-display text-[30px] font-bold text-forest leading-none">
-                    {Number(product.rating).toFixed(1)}
-                  </span>
-                  <span className="text-xs text-muted mt-1">{product.reviews || 0} রিভিউ</span>
-                </div>
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <span className="text-[13px] text-[#4A4840]">কিনেছেন? আপনার অভিজ্ঞতা আমাদের জানান</span>
-                  {siteConfig.facebook && (
-                    <a
-                      href={siteConfig.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="self-start font-semibold text-[13px] min-h-9 px-3 border border-forest rounded-[10px] inline-flex items-center text-forest hover:bg-leaf"
-                    >
-                      Facebook এ রিভিউ দিন
-                    </a>
-                  )}
-                </div>
+            {/* Ask buyers for a review (no made-up star counts) */}
+            {siteConfig.facebook && (
+              <section className="bg-white border border-line rounded-[14px] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <span className="text-[13px] text-[#4A4840]">কিনেছেন? আপনার অভিজ্ঞতা আমাদের জানান</span>
+                <a
+                  href={siteConfig.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[13px] min-h-9 px-3 border border-forest rounded-[10px] inline-flex items-center text-forest hover:bg-leaf"
+                >
+                  Facebook এ রিভিউ দিন
+                </a>
               </section>
             )}
           </div>

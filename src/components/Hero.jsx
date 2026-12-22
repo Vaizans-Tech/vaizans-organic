@@ -8,10 +8,15 @@ import { getDefaultVariant, getVariants } from "@/lib/variants";
 import { useProducts } from "@/lib/useProducts";
 import { useSearch } from "@/context/SearchContext";
 import { taka } from "@/lib/delivery";
+import { productHref } from "@/lib/productUrl";
 
-// Main offer (patali gur) and the two side banners. Prices come from the database.
-const MAIN = { id: 11, image: "/productsImages/gur-patali.webp", name: "খেজুরের পাটালি গুড়" };
-const GHEE = { id: 2, image: "/productsImages/ghee.webp" };
+// Main offer (patali gur) and the two side banners. Products, prices and links
+// come from the database. If a product is removed or stops selling, the banner
+// falls back to another product in the same category (or hides) instead of
+// linking to a missing page. The images below show while products load.
+const MAIN_SLUG = "khejur-patali-gur";
+const MAIN_FALLBACK = { image: "/productsImages/gur-patali.webp", name: "খেজুরের পাটালি গুড়" };
+const GHEE_FALLBACK_IMAGE = "/productsImages/ghee.webp";
 const HONEY_IMAGE = "/productsImages/kalojira.webp";
 
 const lowestPrice = (list) => {
@@ -19,15 +24,34 @@ const lowestPrice = (list) => {
   return prices.length ? Math.min(...prices) : null;
 };
 
+// Featured products of a category first
+const inCategory = (products, category) =>
+  products
+    .filter((p) => p.category === category)
+    .sort((a, b) => Number(b.featured) - Number(a.featured));
+
 export default function Hero() {
-  const { products } = useProducts();
+  const { products, loading } = useProducts();
   const { showCategory } = useSearch();
 
-  const main = products.find((p) => (p._id || p.id) === MAIN.id);
+  const gur = inCategory(products, "গুড়");
+  const main =
+    products.find((p) => p.slug === MAIN_SLUG) ||
+    gur[0] ||
+    products.find((p) => p.featured) ||
+    products[0];
   const mainVariant = main && getDefaultVariant(main);
-  const ghee = products.find((p) => (p._id || p.id) === GHEE.id);
+  const mainHref = main ? productHref(main) : "/#products";
+  const mainImage = main?.image || MAIN_FALLBACK.image;
+  const mainName = main?.name || MAIN_FALLBACK.name;
+  const isGur = !main || main.category === "গুড়";
+
+  const ghee = inCategory(products, "ঘি")[0];
   const gheeFrom = ghee && lowestPrice([ghee]);
-  const honeyFrom = lowestPrice(products.filter((p) => p.category === "মধু"));
+  const showGhee = loading || Boolean(ghee);
+  const honeys = inCategory(products, "মধু");
+  const honeyFrom = lowestPrice(honeys);
+  const showHoney = loading || honeys.length > 0;
 
   return (
     <section id="home" className="bg-cream">
@@ -40,7 +64,13 @@ export default function Hero() {
               <span className="hidden sm:inline">চুয়াডাঙ্গা থেকে সরাসরি · শীতের মৌসুম</span>
             </span>
             <h1 className="font-display text-[21px] sm:text-4xl lg:text-5xl leading-[1.2] sm:leading-[1.15] font-bold text-forest">
-              গাছির হাতে তৈরি <span className="text-clay">খাঁটি খেজুরের গুড়</span>
+              {isGur ? (
+                <>
+                  গাছির হাতে তৈরি <span className="text-clay">খাঁটি খেজুরের গুড়</span>
+                </>
+              ) : (
+                mainName
+              )}
             </h1>
             <p className="hidden sm:block text-base text-[#4A4840] max-w-[440px]">
               ভোরের তাজা রস, মাটির চুলায় জ্বাল। কোনো চিনি বা কেমিক্যাল ছাড়া, সরাসরি গাছিদের কাছ থেকে আপনার ঘরে।
@@ -50,12 +80,14 @@ export default function Hero() {
                 <span className="font-display text-[15px] sm:text-[34px] font-bold text-forest">
                   {taka(mainVariant.price)}
                 </span>
-                <span className="text-[13px] sm:text-base text-muted">/ {mainVariant.label} পাটালি</span>
+                <span className="text-[13px] sm:text-base text-muted">/ {mainVariant.label}
+                  {main.slug === MAIN_SLUG ? " পাটালি" : ""}
+                </span>
               </div>
             )}
             <div className="flex flex-wrap gap-2 sm:gap-3">
               <Link
-                href={`/pages/productDetails/${MAIN.id}`}
+                href={mainHref}
                 className="bg-forest hover:bg-forest-2 text-white font-semibold text-[13px] sm:text-base min-h-9 sm:min-h-[50px] px-3.5 sm:px-7 rounded-[10px] sm:rounded-xl inline-flex items-center transition"
               >
                 এখনই কিনুন
@@ -72,18 +104,19 @@ export default function Hero() {
             </div>
           </div>
           <Link
-            href={`/pages/productDetails/${MAIN.id}`}
+            href={mainHref}
             className="flex-none w-32 sm:w-auto sm:flex-1 sm:max-w-[360px] aspect-square rounded-[14px] sm:rounded-[20px] overflow-hidden bg-white"
-            aria-label={MAIN.name}
+            aria-label={mainName}
           >
-            <img src={MAIN.image} alt={MAIN.name} fetchPriority="high" className="w-full h-full object-cover" />
+            <img src={mainImage} alt={mainName} fetchPriority="high" className="w-full h-full object-cover" />
           </Link>
         </div>
 
         {/* Side banners */}
         <div className="hidden sm:grid grid-cols-2 lg:grid-cols-1 gap-4 md:gap-5">
+          {showGhee && (
           <Link
-            href={`/pages/productDetails/${GHEE.id}`}
+            href={ghee ? productHref(ghee) : "/#products"}
             className="bg-leaf rounded-3xl p-6 flex items-center gap-4 min-h-[190px]"
           >
             <span className="flex-1 flex flex-col gap-1.5">
@@ -94,8 +127,10 @@ export default function Hero() {
                 কিনুন <ChevronRight size={16} />
               </span>
             </span>
-            <img src={GHEE.image} alt="গাওয়া ঘি" className="w-[120px] h-[120px] rounded-2xl object-cover" />
+            <img src={ghee?.image || GHEE_FALLBACK_IMAGE} alt="গাওয়া ঘি" className="w-[120px] h-[120px] rounded-2xl object-cover" />
           </Link>
+          )}
+          {showHoney && (
           <button
             type="button"
             onClick={() => showCategory("মধু")}
@@ -113,6 +148,7 @@ export default function Hero() {
             </span>
             <img src={HONEY_IMAGE} alt="ফুলের মধু" className="w-[120px] h-[120px] rounded-2xl object-cover" />
           </button>
+          )}
         </div>
       </div>
     </section>

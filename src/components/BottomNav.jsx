@@ -6,6 +6,7 @@ import { Home, LayoutGrid, Package, ShoppingCart } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useCart } from "@/context/CartContext";
 import { whatsappLink } from "@/lib/siteConfig";
+import { isProductPath } from "@/lib/productUrl";
 
 const item =
   "flex flex-col items-center justify-center gap-0.5 text-[11px] min-h-[68px] w-full";
@@ -20,7 +21,7 @@ export default function BottomNav() {
   if (
     pathname?.startsWith("/dashboard") ||
     pathname === "/login" ||
-    pathname?.startsWith("/pages/productDetails")
+    isProductPath(pathname)
   ) {
     return null;
   }

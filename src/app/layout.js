@@ -60,14 +60,6 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="bn" suppressHydrationWarning>
-      <head>
-        <script
-          async
-
-          // crossOrigin="anonymous"
-          src="https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v19.0"
-        ></script>
-      </head>
       <body
         className={`${notoSansBengali.variable} ${hindSiliguri.variable} antialiased`}
         suppressHydrationWarning

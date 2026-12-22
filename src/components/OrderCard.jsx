@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import OrderStatusUpdate from "./OrderStatusUpdate";
 import DeleteOrder from "./DeleteOrder";
+import OrderWhatsappButton from "./OrderWhatsappButton";
 
 export default function OrderCard({
   order,
@@ -195,6 +196,7 @@ export default function OrderCard({
               <Eye size={18} />
               Details
             </button>
+            <OrderWhatsappButton order={order} compact />
             {showStatusUpdate && (
               <OrderStatusUpdate order={order} onUpdate={onUpdate} />
             )}
@@ -279,6 +281,7 @@ export default function OrderCard({
                 <Eye size={18} />
                 Details
               </button>
+              <OrderWhatsappButton order={order} compact />
               {showStatusUpdate && (
                 <OrderStatusUpdate order={order} onUpdate={onUpdate} />
               )}

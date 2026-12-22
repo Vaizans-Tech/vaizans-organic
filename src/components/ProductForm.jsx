@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { slugify } from "@/lib/productUrl";
 
 // Hook to fetch categories
 function useCategories() {
@@ -35,6 +36,7 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
   const { categories, loading: categoriesLoading } = useCategories();
   const [formData, setFormData] = useState({
     name: "",
+    slug: "",
     category: "",
     image: "",
     images: [],
@@ -98,6 +100,7 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
 
       setFormData({
         name: product.name || "",
+        slug: product.slug || "",
         category: product.category || "",
         image: product.image || "",
         images: existingImages,
@@ -132,6 +135,7 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
       // Reset form for new product
       setFormData({
         name: "",
+        slug: "",
         category: "",
         image: "",
         images: [],
@@ -419,6 +423,23 @@ export default function ProductForm({ product, isOpen, onClose, onSuccess }) {
                     placeholder="e.g., অর্গানিক খাঁটি ঘি"
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-900"
                   />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    URL name (English)
+                  </label>
+                  <input
+                    type="text"
+                    name="slug"
+                    value={formData.slug}
+                    onChange={handleChange}
+                    placeholder="e.g., khejur-patali-gur"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-900"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Page address: /products/{slugify(formData.slug) || "(product number)"}. Changing it later breaks links already shared.
+                  </p>
                 </div>
 
                 <div>

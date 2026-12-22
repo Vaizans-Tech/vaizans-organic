@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { normalizeVariants } from "@/lib/variants";
+import { isSlugTaken, SLUG_TAKEN, slugForSave } from "@/lib/productUrl";
 
 // With per-weight prices, weightOptions mirrors the variant labels
 function variantFields(variants, weightOptions) {
@@ -75,6 +76,7 @@ export async function POST(request) {
     const body = await request.json();
     const {
       name,
+      slug,
       category,
       image,
       images,
@@ -130,9 +132,17 @@ export async function POST(request) {
       );
     }
 
+    let cleanSlug;
+    try {
+      cleanSlug = slugForSave(slug);
+    } catch (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     const product = await prisma.product.create({
       data: {
         name,
+        slug: cleanSlug,
         category,
         image: mainImage,
         images: Array.isArray(images) ? images : [mainImage],
@@ -161,6 +171,9 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    if (isSlugTaken(error)) {
+      return NextResponse.json({ error: SLUG_TAKEN }, { status: 400 });
+    }
     console.error("Error creating product:", error);
     return NextResponse.json(
       { error: "Failed to create product", details: error.message },

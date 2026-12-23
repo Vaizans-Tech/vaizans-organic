@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Facebook, FacebookIcon, MessageCircleMore } from "lucide-react";
+import { siteConfig } from "@/lib/siteConfig";
 
 export default function ContactSection() {
   return (
@@ -30,7 +31,7 @@ export default function ContactSection() {
         {/* Contact Info */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-green-900">
           <motion.a
-            href="tel:01636-263123"
+            href={`tel:${siteConfig.phoneTel}`}
             target="_blank"
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -38,7 +39,7 @@ export default function ContactSection() {
             className="bg-white shadow-md rounded-lg p-6"
           >
             <h3 className="font-semibold mb-2">📞 ফোন</h3>
-            <p className="underline">01636-263123</p>
+            <p className="underline">{siteConfig.phone}</p>
           </motion.a>
 
           <motion.a

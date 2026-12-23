@@ -4,7 +4,7 @@
 export const DELIVERY = {
   inside: 60, // inside Dhaka district
   outside: 120, // rest of the country
-  freeThreshold: 1500, // free delivery inside Dhaka from this subtotal
+  freeThreshold: 1800, // free delivery inside Dhaka from this subtotal
 };
 
 // The order form stores the district in English ("Dhaka", "Gazipur", ...)

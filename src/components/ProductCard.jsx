@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { getDefaultVariant, getVariants } from "@/lib/variants";
 import { isOnSale } from "@/lib/useProducts";
-import { useWishlist } from "@/lib/useWishlist";
 import { taka } from "@/lib/delivery";
 import { productHref } from "@/lib/productUrl";
 
@@ -28,7 +27,6 @@ export function useAddProduct() {
 
 export default function ProductCard({ product, loading }) {
   const addProduct = useAddProduct();
-  const wishlist = useWishlist();
 
   if (loading) {
     return (
@@ -44,7 +42,6 @@ export default function ProductCard({ product, loading }) {
     );
   }
 
-  const productId = product._id || product.id;
   const href = productHref(product);
   const isAvailable = product.status === "available";
   const variant = getDefaultVariant(product);
@@ -53,7 +50,6 @@ export default function ProductCard({ product, loading }) {
     ? Math.round(((product.mainPrice - product.discountPrice) / product.mainPrice) * 100)
     : 0;
   const badge = sale ? `-${discountPercent}% ছাড়` : product.featured ? "বেস্ট সেলার" : "";
-  const saved = wishlist.has(productId);
 
   return (
     <article className="bg-white rounded-2xl border border-line overflow-hidden h-full flex flex-col group hover:shadow-lg transition-shadow">
@@ -75,15 +71,6 @@ export default function ProductCard({ product, loading }) {
             {badge}
           </span>
         )}
-        <button
-          type="button"
-          onClick={() => wishlist.toggle(productId)}
-          aria-pressed={saved}
-          aria-label={saved ? "উইশলিস্ট থেকে সরান" : "উইশলিস্টে রাখুন"}
-          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center text-forest hover:text-red-700 transition"
-        >
-          <Heart size={19} strokeWidth={1.8} className={saved ? "fill-red-700 text-red-700" : ""} />
-        </button>
       </div>
 
       <div className="p-2.5 sm:p-4 flex flex-col gap-1 sm:gap-1.5 flex-1">

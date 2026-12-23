@@ -2,7 +2,8 @@
 export const siteConfig = {
   name: "Vaizans Organic",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  phone: "01636-263123",
+  phone: "+880 1857-447556", // hotline, as shown on the site
+  phoneTel: "+8801857447556", // for tel: links
   whatsappNumber: "8801886028011",
   facebook: "https://www.facebook.com/profile.php?id=61579273154496",
 };

@@ -2,7 +2,6 @@
 import {
   Banknote,
   ChevronDown,
-  Heart,
   Minus,
   Package,
   Plus,
@@ -19,7 +18,6 @@ import ProductCard from "@/components/ProductCard";
 import { siteConfig, whatsappLink } from "@/lib/siteConfig";
 import { getDefaultVariant, getVariants } from "@/lib/variants";
 import { CATEGORY_LABELS, isOnSale, useProducts } from "@/lib/useProducts";
-import { useWishlist } from "@/lib/useWishlist";
 import { DELIVERY, taka } from "@/lib/delivery";
 
 // One collapsible row of product information
@@ -45,7 +43,6 @@ function Accordion({ title, open, onToggle, children }) {
 const ProductDetails = ({ product }) => {
   const { addToCart } = useCart();
   const { products } = useProducts();
-  const wishlist = useWishlist();
   const [quantity, setQuantity] = useState(1);
   const [selectedLabel, setSelectedLabel] = useState(null);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -83,7 +80,6 @@ const ProductDetails = ({ product }) => {
     : 0;
   const total = selected.price * quantity;
   const isAvailable = product.status === "available";
-  const saved = wishlist.has(product.id);
   const categoryLabel = CATEGORY_LABELS[product.category] || product.category;
 
   const whatsappOrderUrl = whatsappLink(
@@ -247,15 +243,6 @@ const ProductDetails = ({ product }) => {
                   {sale ? `-${discountPercent}% ছাড়` : "বেস্ট সেলার"}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => wishlist.toggle(product.id)}
-                aria-pressed={saved}
-                aria-label={saved ? "উইশলিস্ট থেকে সরান" : "উইশলিস্টে রাখুন"}
-                className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full bg-white flex items-center justify-center text-forest"
-              >
-                <Heart size={22} strokeWidth={1.8} className={saved ? "fill-red-700 text-red-700" : ""} />
-              </button>
               {productImages.length > 1 && (
                 <span className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-2.5 py-0.5 rounded-full">
                   {selectedImage + 1} / {productImages.length}

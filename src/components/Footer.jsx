@@ -63,7 +63,7 @@ export default function Footer() {
 
         <div className="flex flex-col gap-2.5 text-sm">
           <h3 className={heading}>যোগাযোগ</h3>
-          <a href={`tel:${siteConfig.phone.replace(/-/g, "")}`} className={`${link} flex items-center gap-2`}>
+          <a href={`tel:${siteConfig.phoneTel}`} className={`${link} flex items-center gap-2`}>
             <Phone size={16} /> {siteConfig.phone}
           </a>
           <a
